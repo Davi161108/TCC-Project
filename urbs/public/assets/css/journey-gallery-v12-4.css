@@ -1,0 +1,495 @@
+/* URBS — Seção 5: Carrossel "Do Olhar à Ação" + WebGL Full-Edge + Distorção de Letras + Borda Elástica */
+.journey-gallery {
+  background: #e7ebdd;
+  color: #0b1e14;
+  padding: clamp(76px, 9.5vw, 140px) 0 clamp(68px, 8vw, 114px);
+  overflow: hidden;
+}
+
+.journey-gallery-inner {
+  padding-inline: clamp(22px, 7vw, 130px);
+}
+
+.journey-top-rule {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: #5b7260;
+}
+
+.journey-rule-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(16, 39, 28, 0.22);
+}
+
+.journey-gallery-head {
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  align-items: end;
+  gap: clamp(24px, 4.5vw, 64px);
+  padding: clamp(36px, 4.5vw, 56px) 0 clamp(26px, 3.5vw, 40px);
+}
+
+.journey-gallery-heading h2 {
+  font: 700 clamp(50px, 7.6vw, 128px)/0.88 'Space Grotesk', sans-serif;
+  letter-spacing: -0.08em;
+  margin: 0;
+  color: #091d13;
+}
+
+.journey-gallery-heading h2 em {
+  font-style: normal;
+  color: #638264;
+}
+
+.journey-gallery-head > p {
+  max-width: 440px;
+  font-size: clamp(14.5px, 1.25vw, 17.5px);
+  line-height: 1.72;
+  color: #455e4c;
+  margin: 0;
+}
+
+/* ================= REEL HORIZONTAL FULL-BLEED ================= */
+/* Padding vertical extra para a linha elástica saltar acima/abaixo sem cortar */
+.journey-reel {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+  cursor: grab;
+  touch-action: pan-x pan-y;
+  padding: 34px 0 42px;
+}
+
+.journey-reel::-webkit-scrollbar {
+  display: none;
+}
+
+.journey-reel.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.journey-reel.is-dragging a {
+  cursor: grabbing;
+}
+
+.journey-reel-track {
+  display: flex;
+  align-items: stretch;
+  gap: 28px;
+  width: max-content;
+}
+
+/* overflow: visible no card permite a linha elástica saltar para fora sem ser cortada */
+.journey-reel-card {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 clamp(305px, 34vw, 520px);
+  width: clamp(305px, 34vw, 520px);
+  height: clamp(440px, 37vw, 555px);
+  display: block;
+  overflow: visible;
+  border-radius: 4px;
+  background: transparent;
+  color: #f6faf2;
+  text-decoration: none;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.journey-reel-card:hover,
+.journey-reel-card:focus-visible {
+  transform: translateY(-4px);
+  z-index: 4;
+}
+
+/* Linha fina elástica ao redor do card (nunca quebra — caminho SVG fechado) */
+.journey-elastic-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.journey-elastic-path {
+  fill: none;
+  stroke: rgba(11, 30, 20, 0.34);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.28s ease, stroke-width 0.28s ease, filter 0.28s ease;
+}
+
+.journey-reel-card:hover .journey-elastic-path,
+.journey-reel-card:focus-visible .journey-elastic-path,
+.journey-reel-card.is-elastic-active .journey-elastic-path {
+  stroke: #a3e635;
+  stroke-width: 1.75;
+  filter: drop-shadow(0 0 8px rgba(163, 230, 53, 0.65));
+}
+
+.journey-reel-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: 0 18px 40px rgba(7, 20, 14, 0.16);
+  transition: box-shadow 0.4s ease;
+}
+
+.journey-reel-card:hover .journey-reel-media,
+.journey-reel-card:focus-visible .journey-reel-media {
+  box-shadow: 0 28px 56px rgba(7, 20, 14, 0.28);
+}
+
+.image-observe { background-color: #1b4837; background-image: url('../images/journey/observe.webp'); }
+.image-localize { background-color: #315344; background-image: url('../images/journey/localize.webp'); }
+.image-follow { background-color: #182c33; background-image: url('../images/journey/acompanhe.webp'); }
+
+.journey-reel-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(0.84) brightness(0.86);
+  transform: scale(1.02);
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), filter 0.55s ease;
+  pointer-events: none;
+}
+
+.journey-reel-card:hover .journey-reel-photo,
+.journey-reel-card:focus-visible .journey-reel-photo {
+  transform: scale(1.06);
+  filter: saturate(1.04) brightness(0.95);
+}
+
+.journey-reel-media.liquid-ready .journey-reel-photo {
+  transform: none;
+  filter: none;
+}
+
+.journey-reel-media canvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.journey-reel-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 4px;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(4, 16, 11, 0.72) 0%, rgba(4, 16, 11, 0.14) 30%, rgba(4, 16, 11, 0.32) 56%, rgba(3, 13, 9, 0.94) 100%);
+}
+
+.journey-reel-body {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(22px, 2.2vw, 34px);
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 4px;
+  will-change: filter;
+}
+
+.journey-reel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  will-change: transform;
+}
+
+.journey-step-num {
+  font: 600 10.5px/1 'DM Mono', monospace;
+  letter-spacing: 0.12em;
+  color: #c7f36b;
+}
+
+.journey-reel-eyebrow {
+  padding: 5px 9px;
+  border-radius: 2px;
+  background: rgba(4, 16, 11, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font: 500 9.5px/1 'DM Mono', monospace;
+  letter-spacing: 0.13em;
+  color: #effce6;
+}
+
+.journey-reel-copy h3 {
+  margin: 0 0 12px;
+  font: 700 clamp(34px, 3.2vw, 54px)/0.96 'Space Grotesk', sans-serif;
+  letter-spacing: -0.055em;
+  color: #ffffff;
+}
+
+.journey-reel-copy h3 span,
+.journey-reel-copy h3 .j-char-dot {
+  color: #c7f36b;
+}
+
+/* Caracteres individuais do título para distorção elástica localizada sob o cursor */
+.j-char {
+  display: inline-block;
+  will-change: transform;
+  transform-origin: center center;
+}
+
+.journey-reel-copy p {
+  margin: 0;
+  max-width: 380px;
+  font-size: clamp(13.5px, 1.1vw, 15.5px);
+  line-height: 1.62;
+  color: #dce8da;
+  will-change: transform;
+}
+
+.journey-reel-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(223, 235, 212, 0.28);
+  color: #c7f36b;
+  font: 600 10.5px/1 'DM Mono', monospace;
+  letter-spacing: 0.1em;
+  will-change: transform;
+}
+
+.journey-arrow {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(199, 243, 107, 0.5);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 500;
+  color: #c7f36b;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.journey-reel-card:hover .journey-arrow,
+.journey-reel-card:focus-visible .journey-arrow {
+  background: #c7f36b;
+  color: #08180e;
+  transform: rotate(45deg);
+}
+
+/* ================= RODAPÉ DO REEL & CTA ================= */
+.journey-reel-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 6px 0 34px;
+  color: #4a6350;
+  font: 500 10px/1.5 'DM Mono', monospace;
+  letter-spacing: 0.11em;
+}
+
+.journey-reel-caption > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.journey-reel-caption i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #5b8736;
+  box-shadow: 0 0 0 4px rgba(91, 135, 54, 0.15);
+  flex-shrink: 0;
+}
+
+.journey-hint-touch {
+  display: none;
+}
+
+.journey-nav-buttons {
+  display: flex;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.journey-nav-buttons button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(16, 39, 28, 0.28);
+  background: transparent;
+  color: #0b1e14;
+  font-size: 17px;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.journey-nav-buttons button:hover {
+  background: #0b1e14;
+  border-color: #0b1e14;
+  color: #c7f36b;
+}
+
+.journey-gallery-bottom {
+  padding-top: 32px;
+  border-top: 1px solid rgba(16, 39, 28, 0.16);
+  display: flex;
+  gap: 28px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.journey-gallery-bottom p {
+  font: 700 clamp(21px, 2.35vw, 36px)/1.12 'Space Grotesk', sans-serif;
+  letter-spacing: -0.05em;
+  max-width: 700px;
+  margin: 0;
+  color: #0b1e14;
+}
+
+.journey-gallery-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 24px;
+  border-radius: 4px;
+  background: #0b1e14;
+  color: #d9ff8f;
+  white-space: nowrap;
+  font: 700 11px/1 'DM Mono', monospace;
+  letter-spacing: 0.09em;
+  transition: transform 0.22s ease, background 0.22s ease;
+}
+
+.journey-gallery-cta:hover {
+  background: #1b432c;
+  transform: translateY(-2px);
+}
+
+/* ================= RESPONSIVIDADE ================= */
+@media (hover: none), (pointer: coarse) {
+  .journey-hint-desktop { display: none !important; }
+  .journey-hint-touch { display: inline-flex !important; }
+}
+
+@media (max-width: 900px) {
+  .journey-gallery-inner {
+    padding-inline: 22px;
+  }
+  .journey-gallery-head {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 30px 0 24px;
+  }
+  .journey-gallery-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .journey-gallery-cta {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .journey-gallery {
+    padding: 68px 0 58px;
+  }
+  .journey-gallery-heading h2 {
+    font-size: clamp(42px, 11.5vw, 62px);
+    letter-spacing: -0.06em;
+  }
+  .journey-reel {
+    padding: 20px 0 26px;
+  }
+  .journey-reel-track {
+    gap: 18px;
+  }
+  .journey-reel-card {
+    flex-basis: 82vw;
+    width: 82vw;
+    height: 440px;
+  }
+  .journey-reel-copy h3 {
+    font-size: 36px;
+  }
+  .journey-reel-caption {
+    flex-wrap: wrap;
+    padding-bottom: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-reel-card,
+  .journey-reel-photo,
+  .journey-arrow,
+  .journey-elastic-path {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ================= BOTÃO PAUSAR / RETOMAR (WCAG 2.2.2) ================= */
+.journey-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.journey-toggle-play {
+  height: 42px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 39, 28, 0.28);
+  background: transparent;
+  color: #0b1e14;
+  font: 600 10px/1 'DM Mono', monospace;
+  letter-spacing: 0.1em;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.journey-toggle-play:hover,
+.journey-toggle-play[aria-pressed="true"] {
+  background: #0b1e14;
+  border-color: #0b1e14;
+  color: #c7f36b;
+}
+
+.journey-gallery.is-paused .journey-reel-caption i {
+  background: #8a998c;
+  box-shadow: none;
+}
+
+@media (max-width: 560px) {
+  .journey-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

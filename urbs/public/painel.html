@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#040d09" />
+  <title>URBS · Central Operacional — Montes Claros</title>
+  <meta name="description"
+    content="Central territorial de indicadores, despacho de ocorrências urbanas e credenciamento institucional do URBS em Montes Claros, MG." />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307140e'/%3E%3Ctext x='11' y='46' font-family='Arial,sans-serif' font-weight='700' font-size='38' fill='%23efeee5'%3Eu%3C/text%3E%3Ccircle cx='47' cy='42' r='6' fill='%23c7f36b'/%3E%3C/svg%3E" />
+
+  <!-- Blindagem zero-flash (Escuro + Claro) -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('urbs:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #040d09; color: #f1f5ec; }
+    html[data-theme="light"], html[data-theme="light"] body { background: #e8e5da; color: #0a1a12; }
+  </style>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet" />
+
+  <link rel="stylesheet" href="assets/css/painel-editorial.css?v=20261202-v2" />
+  <link rel="stylesheet" href="assets/css/theme-light.css?v=20261202-craft" />
+
+  <script defer src="assets/js/api.js?v=20261202-v2"></script>
+  <script defer src="assets/js/theme-ui.js?v=20261202-craft"></script>
+  <script defer src="assets/js/session-ui.js?v=20261202-panel"></script>
+  <script defer src="assets/js/painel-editorial.js?v=20261202-v2"></script>
+</head>
+
+<body class="urbs-panel-booting">
+  <div class="panel-ambient-grid" aria-hidden="true"></div>
+  <div class="panel-ambient-glow" aria-hidden="true"></div>
+
+  <!-- Cabeçalho editorial -->
+  <header class="app-header panel-cascade" style="--p-i:0">
+    <div class="header-left">
+      <a href="index.html" class="brand-logo" aria-label="URBS — voltar ao início">urbs<span>.</span></a>
+      <div class="header-kicker" aria-hidden="true">
+        <span class="live-dot"></span>
+        <span id="header-scope-label">CENTRAL OPERACIONAL · MONTES CLAROS</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <nav class="header-nav" aria-label="Navegação principal">
+        <a href="index.html" class="nav-link">INÍCIO</a>
+        <a href="mapa.html" class="nav-link">MAPA AO VIVO</a>
+        <a href="login.html" class="nav-link">ENTRAR</a>
+      </nav>
+
+      <button type="button" class="urbs-theme-toggle" data-theme-toggle aria-label="Alternar para modo claro"
+        title="Alternar para modo claro [T]">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      </button>
+
+      <a href="registro.html" class="header-cta">
+        <span>REGISTRAR</span>
+        <b aria-hidden="true">↗</b>
+      </a>
+    </div>
+  </header>
+
+  <main class="panel-main" id="panel-main">
+    <!-- Carregamento -->
+    <section class="panel-state-card" id="panel-loading" aria-live="polite">
+      <span class="live-dot" aria-hidden="true"></span>
+      <p>Sincronizando sessão, notificações e telemetria…</p>
+    </section>
+
+    <!-- Portão de acesso -->
+    <section class="auth-gate" id="auth-gate" hidden>
+      <div class="auth-gate__card">
+        <span class="gate-kicker">ACESSO RESTRITO · CENTRAL URBS</span>
+        <h1>Entre na sua conta para <em>acompanhar</em> ou <em>gerir</em> o território.</h1>
+        <p>
+          Cidadãos acompanham seus registros e podem credenciar sua empresa. Solucionadores e administradores
+          controlam filas, pareceres e indicadores de Montes Claros.
+        </p>
+        <div class="gate-actions">
+          <a href="login.html?next=painel.html" class="gate-primary">
+            <span>ENTRAR NA CONTA</span>
+            <b aria-hidden="true">↗</b>
+          </a>
+          <a href="mapa.html" class="gate-secondary">VOLTAR AO MAPA</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workspace autenticado -->
+    <div class="panel-workspace" id="panel-workspace" hidden>
+      <!-- MASTHEAD EDITORIAL -->
+      <section class="masthead panel-cascade" style="--p-i:1">
+        <div class="masthead-left">
+          <div class="masthead-meta">
+            <span class="role-badge" id="user-role-badge">CIDADÃO</span>
+            <span class="scope-badge" id="user-scope-badge">MONTES CLAROS · MG</span>
+            <span class="coord-stamp" aria-hidden="true">16°43′ S · 43°51′ W</span>
+          </div>
+          <h1 id="hero-greeting">Olá, <em>usuário.</em></h1>
+          <p id="hero-subtitle">Acompanhe o andamento das ocorrências e os indicadores do território em tempo real.</p>
+        </div>
+
+        <div class="masthead-actions">
+          <button type="button" class="m-btn m-btn--ghost" id="btn-refresh-panel" title="Atualizar dados do banco">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+              <path d="M21 3v5h-5" />
+            </svg>
+            <span>SINCRONIZAR</span>
+          </button>
+          <a href="mapa.html" class="m-btn m-btn--ghost">VISOR DO MAPA ⌖</a>
+          <a href="registro.html" class="m-btn m-btn--lime">
+            <span>NOVA OCORRÊNCIA</span>
+            <b aria-hidden="true">↗</b>
+          </a>
+        </div>
+      </section>
+
+      <!-- CENTRAL DE NOTIFICAÇÃO DE CREDENCIAMENTO (RECUSA / APROVAÇÃO / ANÁLISE) -->
+      <section class="partner-notice" id="partner-notice" hidden role="status" aria-live="polite">
+        <div class="pn-bar" aria-hidden="true"></div>
+        <div class="pn-body">
+          <div class="pn-top">
+            <span class="pn-badge" id="pn-badge"><i aria-hidden="true"></i> NOTIFICAÇÃO INSTITUCIONAL</span>
+            <time class="pn-time" id="pn-time"></time>
+          </div>
+          <h2 id="pn-title">Atualização do seu credenciamento</h2>
+          <p class="pn-desc" id="pn-desc"></p>
+          <blockquote class="pn-quote" id="pn-quote" hidden></blockquote>
+        </div>
+        <div class="pn-actions" id="pn-actions"></div>
+      </section>
+
+      <!-- Alerta caso um resolver ainda não tenha categoria vinculada -->
+      <div class="panel-alert-banner" id="resolver-no-cat-banner" hidden role="status">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Sua conta está como Empresa Solucionadora, mas ainda não possui uma categoria vinculada. Solicite ao
+          Administrador Master a atribuição do setor.</span>
+      </div>
+
+      <!-- PLACAR DE TELEMETRIA ASSIMÉTRICO (FORA DO ÓBVIO — LEDGER HAIRLINE) -->
+      <section class="telemetry-ledger panel-cascade" style="--p-i:2" aria-label="Indicadores do território">
+        <button type="button" class="ledger-hero" data-kpi-filter="">
+          <div class="lh-top">
+            <span id="kpi-total-label">REGISTROS NO RECORTE</span>
+            <span class="lh-rate" id="kpi-rate-pill">0% RESOLVIDO</span>
+          </div>
+          <div class="lh-main">
+            <strong id="kpi-total">00</strong>
+            <span id="kpi-total-foot">Clique para ver todos</span>
+          </div>
+          <div class="lh-progress" aria-hidden="true">
+            <span id="kpi-progress-bar"></span>
+          </div>
+        </button>
+
+        <div class="ledger-cells">
+          <button type="button" class="ledger-cell" data-kpi-filter="pending">
+            <span class="lc-head"><i style="--dot:#f4a96e"></i> PENDENTES</span>
+            <strong id="kpi-pending">00</strong>
+            <small>Aguardando triagem</small>
+          </button>
+
+          <button type="button" class="ledger-cell" data-kpi-filter="in_analysis">
+            <span class="lc-head"><i style="--dot:#f8df75"></i> EM ANÁLISE</span>
+            <strong id="kpi-analysis">00</strong>
+            <small>Vistoria técnica</small>
+          </button>
+
+          <button type="button" class="ledger-cell" data-kpi-filter="in_progress">
+            <span class="lc-head"><i style="--dot:#8dcdf3"></i> EM OBRA</span>
+            <strong id="kpi-progress">00</strong>
+            <small>Equipe em campo</small>
+          </button>
+
+          <button type="button" class="ledger-cell is-lime" data-kpi-filter="resolved">
+            <span class="lc-head"><i style="--dot:#c7f36b"></i> SOLUCIONADAS</span>
+            <strong id="kpi-resolved">00</strong>
+            <small>Concluídas no mapa</small>
+          </button>
+        </div>
+      </section>
+
+      <!-- NAVEGAÇÃO DE ABAS EDITORIAL -->
+      <nav class="panel-tabs panel-cascade" style="--p-i:3" id="panel-tabs" role="tablist"
+        aria-label="Seções do painel">
+        <button type="button" class="tab-btn" role="tab" id="tab-btn-partners" data-tab="partners"
+          aria-controls="tab-partners" aria-selected="false" hidden>
+          <span class="tab-num">01</span>
+          <span>MESA DE PARCERIAS</span>
+          <em class="tab-badge" id="tab-partners-badge" hidden>0</em>
+        </button>
+
+        <button type="button" class="tab-btn" role="tab" id="tab-btn-occurrences" data-tab="occurrences"
+          aria-controls="tab-occurrences" aria-selected="true">
+          <span class="tab-num" id="tab-occ-num">01</span>
+          <span id="tab-occ-label">OCORRÊNCIAS</span>
+          <em class="tab-badge is-muted" id="tab-occ-badge">0</em>
+        </button>
+
+        <button type="button" class="tab-btn" role="tab" id="tab-btn-analytics" data-tab="analytics"
+          aria-controls="tab-analytics" aria-selected="false" hidden>
+          <span class="tab-num" id="tab-analytics-num">02</span>
+          <span>INTELIGÊNCIA TERRITORIAL</span>
+        </button>
+
+        <button type="button" class="tab-btn" role="tab" id="tab-btn-apply" data-tab="apply" aria-controls="tab-apply"
+          aria-selected="false" hidden>
+          <span class="tab-num">02</span>
+          <span>CREDENCIAR EMPRESA</span>
+          <em class="tab-badge" id="tab-apply-badge" hidden>!</em>
+        </button>
+      </nav>
+
+      <!-- ================================================================
+           ABA MASTER: MESA DE APROVAÇÃO / RECUSA FUNDAMENTADA
+           ================================================================ -->
+      <section class="tab-panel" id="tab-partners" role="tabpanel" aria-labelledby="tab-btn-partners" hidden>
+        <div class="section-toolbar">
+          <div>
+            <h2>Mesa de credenciamento <em>institucional.</em></h2>
+            <p>Aprove empresas para promoção imediata ou recuse com parecer direto para a caixa de notificações do
+              solicitante.</p>
+          </div>
+
+          <div class="filter-pills" role="group" aria-label="Filtrar solicitações de parceria">
+            <button type="button" class="f-pill is-active" data-partner-filter="pending">Pendentes <em
+                id="pcount-pending">0</em></button>
+            <button type="button" class="f-pill" data-partner-filter="approved">Aprovadas <em
+                id="pcount-approved">0</em></button>
+            <button type="button" class="f-pill" data-partner-filter="rejected">Recusadas <em
+                id="pcount-rejected">0</em></button>
+            <button type="button" class="f-pill" data-partner-filter="all">Todas <em id="pcount-all">0</em></button>
+          </div>
+        </div>
+
+        <div class="partner-grid" id="partner-requests-list"></div>
+      </section>
+
+      <!-- ================================================================
+           ABA OCORRÊNCIAS (LEDGER OPERACIONAL)
+           ================================================================ -->
+      <section class="tab-panel" id="tab-occurrences" role="tabpanel" aria-labelledby="tab-btn-occurrences">
+        <div class="section-toolbar">
+          <div>
+            <h2 id="occ-section-title">Fila de <em>ocorrências.</em></h2>
+            <p id="occ-section-sub">Filtre por estágio, busque por protocolo ou abra o despacho técnico direto no painel.
+            </p>
+          </div>
+
+          <div class="occ-controls">
+            <div class="panel-search">
+              <span aria-hidden="true">⌕</span>
+              <input type="search" id="occ-search-input" placeholder="Buscar título, rua ou #protocolo..."
+                autocomplete="off" />
+            </div>
+
+            <button type="button" class="m-btn m-btn--ghost" id="btn-export-csv" hidden title="Exportar ocorrências filtradas em CSV">
+              <span>CSV ⤓</span>
+            </button>
+
+            <div class="panel-cat-select-wrap" id="occ-cat-filter-wrap">
+              <select id="occ-cat-filter" aria-label="Filtrar por categoria">
+                <option value="">Todas as categorias</option>
+              </select>
+              <span aria-hidden="true">▾</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="status-strip" role="group" aria-label="Filtrar ocorrências por estágio">
+          <button type="button" class="s-chip is-active" data-occ-status="">Todos</button>
+          <button type="button" class="s-chip" data-occ-status="pending"><i
+              style="--dot:#f4a96e"></i>Pendente</button>
+          <button type="button" class="s-chip" data-occ-status="in_analysis"><i style="--dot:#f8df75"></i>Em
+            análise</button>
+          <button type="button" class="s-chip" data-occ-status="in_progress"><i style="--dot:#8dcdf3"></i>Em
+            andamento</button>
+          <button type="button" class="s-chip" data-occ-status="resolved"><i
+              style="--dot:#c7f36b"></i>Solucionado</button>
+          <button type="button" class="s-chip" data-occ-status="rejected"><i
+              style="--dot:#fb7185"></i>Rejeitada</button>
+        </div>
+
+        <div class="occ-ledger" id="occ-list"></div>
+      </section>
+
+      <!-- ================================================================
+           ABA ANALÍTICA (EMPRESA & MASTER)
+           ================================================================ -->
+      <section class="tab-panel" id="tab-analytics" role="tabpanel" aria-labelledby="tab-btn-analytics" hidden>
+        <div class="analytics-grid">
+          <article class="analytics-card">
+            <div class="ac-head">
+              <span class="ac-kicker">01 / EFICIÊNCIA DE RESOLUÇÃO</span>
+              <span class="ac-scope" id="analytics-scope-tag">MONTES CLAROS</span>
+            </div>
+
+            <div class="gauge-layout">
+              <div class="gauge-ring-wrap">
+                <svg class="gauge-svg" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="gauge-track" cx="60" cy="60" r="50" />
+                  <circle class="gauge-fill" id="gauge-circle" cx="60" cy="60" r="50" />
+                </svg>
+                <div class="gauge-center">
+                  <strong id="gauge-percent">0%</strong>
+                  <span>RESOLVIDAS</span>
+                </div>
+              </div>
+
+              <div class="status-bars" id="analytics-status-bars"></div>
+            </div>
+          </article>
+
+          <article class="analytics-card">
+            <div class="ac-head">
+              <span class="ac-kicker">02 / DEMANDA POR CATEGORIA URBANA</span>
+              <span class="ac-scope">BANCO AO VIVO</span>
+            </div>
+            <div class="category-bars" id="analytics-category-bars"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           ABA CIDADÃO: ESTÚDIO DE CREDENCIAMENTO + CRACHÁ AO VIVO
+           ================================================================ -->
+      <section class="tab-panel" id="tab-apply" role="tabpanel" aria-labelledby="tab-btn-apply" hidden>
+        <div class="accreditation-studio">
+          <!-- ESQUERDA: CRACHÁ INSTITUCIONAL 3D AO VIVO -->
+          <div class="credential-stage">
+            <div class="credential-header">
+              <span class="ac-kicker">PASSAPORTE DE SOLUCIONADOR · MONTES CLAROS</span>
+              <h2>Sua credencial <em>institucional.</em></h2>
+              <p>Preencha o dossiê ao lado e veja a credencial da sua empresa se formar em tempo real antes de enviar ao
+                Administrador Master.</p>
+            </div>
+
+            <div class="live-pass" id="live-pass-card">
+              <div class="pass-sheen" aria-hidden="true"></div>
+              <div class="pass-grid-bg" aria-hidden="true"></div>
+
+              <div class="pass-top">
+                <span class="pass-brand">urbs<span>.</span> <em>PARTNER</em></span>
+                <span class="pass-seal" id="pass-seal">RASCUNHO</span>
+              </div>
+
+              <div class="pass-body">
+                <small class="pass-label">RAZÃO SOCIAL / OPERADOR</small>
+                <strong class="pass-company" id="pass-company-preview">Nome da sua empresa</strong>
+                <span class="pass-cnpj" id="pass-cnpj-preview">CNPJ · 00.000.000/0000-00</span>
+              </div>
+
+              <div class="pass-specs">
+                <div>
+                  <small>SETOR DE ATUAÇÃO</small>
+                  <strong id="pass-sector-preview">A definir</strong>
+                </div>
+                <div>
+                  <small>COBERTURA</small>
+                  <strong id="pass-region-preview">Toda Montes Claros</strong>
+                </div>
+              </div>
+
+              <div class="pass-foot">
+                <div class="pass-holder">
+                  <small>RESPONSÁVEL</small>
+                  <strong id="pass-holder-name">—</strong>
+                </div>
+                <svg class="pass-barcode" viewBox="0 0 88 26" aria-hidden="true">
+                  <rect x="0" y="0" width="3" height="26" />
+                  <rect x="5" y="0" width="1.5" height="26" />
+                  <rect x="9" y="0" width="4" height="26" />
+                  <rect x="16" y="0" width="2" height="26" />
+                  <rect x="20" y="0" width="1.5" height="26" />
+                  <rect x="24" y="0" width="5" height="26" />
+                  <rect x="32" y="0" width="2" height="26" />
+                  <rect x="37" y="0" width="3.5" height="26" />
+                  <rect x="43" y="0" width="1.5" height="26" />
+                  <rect x="47" y="0" width="4" height="26" />
+                  <rect x="54" y="0" width="2" height="26" />
+                  <rect x="59" y="0" width="5" height="26" />
+                  <rect x="67" y="0" width="2" height="26" />
+                  <rect x="72" y="0" width="3" height="26" />
+                  <rect x="78" y="0" width="1.5" height="26" />
+                  <rect x="82" y="0" width="6" height="26" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- Trilha de credenciamento -->
+            <ol class="credential-trail">
+              <li class="is-active"><span>01</span><div><strong>Dossiê técnico</strong><small>CNPJ, setor e escopo</small></div></li>
+              <li><span>02</span><div><strong>Análise Master</strong><small>Validação institucional</small></div></li>
+              <li><span>03</span><div><strong>Acesso liberado</strong><small>Despacho na fila setorial</small></div></li>
+            </ol>
+          </div>
+
+          <!-- DIREITA: DOSSIÊ CREME DE SOLICITAÇÃO -->
+          <div class="cream-card">
+            <div class="cream-card__head">
+              <span class="cream-tag">DOSSIÊ DE CREDENCIAMENTO</span>
+              <span class="cream-sub" id="accred-progress">0 / 4 CAMPOS</span>
+            </div>
+
+            <form id="partner-request-form" class="cream-form" novalidate>
+              <!-- 01. Razão Social -->
+              <div class="cream-field">
+                <div class="cream-field__head">
+                  <label for="partner-company"><em>01</em> RAZÃO SOCIAL OU NOME FANTASIA</label>
+                </div>
+                <input id="partner-company" name="company_name" type="text" minlength="3" maxlength="150"
+                  placeholder="Ex.: Norte Luz Engenharia Elétrica Ltda" required />
+                <span class="cream-field__beam" aria-hidden="true"></span>
+              </div>
+
+              <!-- 02. CNPJ + WhatsApp lado a lado -->
+              <div class="cream-row-2">
+                <div class="cream-field">
+                  <div class="cream-field__head">
+                    <label for="partner-cnpj"><em>02</em> CNPJ / MEI</label>
+                    <span class="cnpj-hint" id="cnpj-status-hint">14 DÍGITOS</span>
+                  </div>
+                  <input id="partner-cnpj" name="cnpj" type="text" inputmode="numeric" maxlength="18"
+                    placeholder="00.000.000/0001-91" required />
+                  <span class="cream-field__beam" aria-hidden="true"></span>
+                </div>
+
+                <div class="cream-field">
+                  <div class="cream-field__head">
+                    <label for="partner-phone"><em>03</em> WHATSAPP COMERCIAL</label>
+                    <span class="cnpj-hint">OPCIONAL</span>
+                  </div>
+                  <input id="partner-phone" name="phone" type="tel" maxlength="16"
+                    placeholder="(38) 99999-0000" />
+                  <span class="cream-field__beam" aria-hidden="true"></span>
+                </div>
+              </div>
+
+              <!-- 04. Setor de atuação em cards táteis -->
+              <div class="cream-block">
+                <div class="cream-block__head">
+                  <span class="cream-block__label"><em>04</em> SETOR DE ATUAÇÃO EM MONTES CLAROS</span>
+                  <span class="cream-block__req" id="partner-cat-state">OBRIGATÓRIO</span>
+                </div>
+                <select id="partner-category" name="category_id" class="sr-only" required aria-label="Setor de atuação">
+                  <option value="">Selecione o setor</option>
+                </select>
+                <div class="sector-grid" id="partner-sector-grid" role="radiogroup" aria-label="Escolha o setor"></div>
+              </div>
+
+              <!-- 05. Regiões atendidas (chips interativos) -->
+              <div class="cream-block">
+                <div class="cream-block__head">
+                  <span class="cream-block__label"><em>05</em> REGIÃO DE COBERTURA</span>
+                </div>
+                <div class="region-chips" id="partner-region-chips" role="group" aria-label="Região de cobertura">
+                  <button type="button" class="r-chip is-selected" data-region="Toda Montes Claros">Toda Montes Claros</button>
+                  <button type="button" class="r-chip" data-region="Região Central">Centro</button>
+                  <button type="button" class="r-chip" data-region="Zona Norte">Zona Norte</button>
+                  <button type="button" class="r-chip" data-region="Zona Sul">Zona Sul</button>
+                  <button type="button" class="r-chip" data-region="Zona Leste">Zona Leste</button>
+                  <button type="button" class="r-chip" data-region="Zona Oeste">Zona Oeste</button>
+                </div>
+              </div>
+
+              <!-- 06. Escopo e justificativa -->
+              <div class="cream-field">
+                <div class="cream-field__head">
+                  <label for="partner-justification"><em>06</em> ESCOPO TÉCNICO &amp; CAPACIDADE OPERACIONAL</label>
+                  <span class="char-counter"><em id="just-count">0</em> / 1800</span>
+                </div>
+                <textarea id="partner-justification" name="justification" rows="4" maxlength="1800"
+                  placeholder="Detalhe os serviços executados, estrutura de equipe, tempo médio de atendimento e experiência em Montes Claros..."
+                  required></textarea>
+                <span class="cream-field__beam" aria-hidden="true"></span>
+              </div>
+
+              <p class="cream-feedback" id="partner-form-feedback" role="status" aria-live="polite"></p>
+
+              <button type="submit" class="cream-submit-btn" id="partner-submit-btn">
+                <span id="partner-submit-label">PROTOCOLAR CREDENCIAMENTO</span>
+                <span class="cream-submit-btn__arrow" aria-hidden="true">↗</span>
+              </button>
+            </form>
+
+            <!-- Estado quando já existe pedido pendente -->
+            <div class="partner-sent-box" id="partner-sent-box" hidden>
+              <span class="sent-badge"><i aria-hidden="true"></i> PROTOCOLO EM ANÁLISE</span>
+              <h3 id="partner-sent-title">Solicitação enviada ao Administrador Master.</h3>
+              <p id="partner-sent-msg">
+                Seus dados institucionais estão na fila de curadoria. Assim que o Master analisar, o resultado aparecerá
+                automaticamente no topo deste painel.
+              </p>
+              <div class="sent-meta" id="partner-sent-meta"></div>
+              <a href="mapa.html" class="cream-submit-btn">
+                <span>VOLTAR AO MAPA AO VIVO</span>
+                <span class="cream-submit-btn__arrow" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- GAVETA LATERAL CREME DE DESPACHO TÉCNICO (RESOLVER / MASTER) -->
+  <div class="dispatch-backdrop" id="dispatch-backdrop" hidden></div>
+  <aside class="dispatch-sheet" id="dispatch-sheet" role="dialog" aria-modal="true" aria-labelledby="dispatch-title"
+    hidden>
+    <div class="sheet-shell">
+      <div class="sheet-top">
+        <div class="sheet-stamp-group">
+          <span class="sheet-protocol" id="dispatch-protocol">#URB-0000</span>
+          <span class="sheet-status" id="dispatch-status">PENDENTE</span>
+        </div>
+        <button type="button" class="sheet-close" id="dispatch-close" aria-label="Fechar despacho">
+          <span>FECHAR</span>
+          <b aria-hidden="true">×</b>
+        </button>
+      </div>
+
+      <div class="sheet-scroll">
+        <div class="sheet-kicker-row">
+          <span class="sheet-category" id="dispatch-category">CATEGORIA</span>
+          <a href="mapa.html" class="dispatch-map-jump" id="dispatch-map-link">VER NO MAPA ↗</a>
+        </div>
+
+        <h2 id="dispatch-title">Título da ocorrência</h2>
+
+        <div class="dispatch-media" id="dispatch-media" hidden>
+          <img id="dispatch-photo" alt="Registro fotográfico da ocorrência" />
+        </div>
+
+        <p class="dispatch-desc" id="dispatch-desc"></p>
+
+        <div class="dispatch-meta-grid">
+          <div>
+            <small>LOCALIZAÇÃO</small>
+            <strong id="dispatch-address">—</strong>
+          </div>
+          <div>
+            <small>AUTOR / ABERTURA</small>
+            <strong id="dispatch-author">—</strong>
+          </div>
+        </div>
+
+        <form class="dispatch-console" id="dispatch-form">
+          <div class="dc-head">
+            <span class="dc-dot" aria-hidden="true"></span>
+            <div>
+              <h3>DESPACHO TÉCNICO</h3>
+              <small>ATUALIZA STATUS E GRAVA NA LINHA DO TEMPO</small>
+            </div>
+          </div>
+
+          <div class="dc-field">
+            <label for="dispatch-status-select"><em>01</em> NOVO ESTÁGIO</label>
+            <div class="dc-select-wrap">
+              <select id="dispatch-status-select" required>
+                <option value="pending">Pendente</option>
+                <option value="in_analysis">Em análise</option>
+                <option value="in_progress">Em andamento</option>
+                <option value="resolved">Solucionado</option>
+                <option value="rejected">Rejeitada</option>
+              </select>
+              <span aria-hidden="true">▾</span>
+            </div>
+            <span class="dc-beam" aria-hidden="true"></span>
+          </div>
+
+          <div class="dc-field">
+            <label for="dispatch-comment"><em>02</em> PARECER / AÇÃO EXECUTADA</label>
+            <textarea id="dispatch-comment" rows="3" maxlength="1000"
+              placeholder="Descreva a vistoria, equipe acionada, prazo ou solução concluída..." required></textarea>
+            <span class="dc-beam" aria-hidden="true"></span>
+          </div>
+
+          <p class="dc-feedback" id="dispatch-feedback" role="status" aria-live="polite"></p>
+
+          <button type="submit" class="dc-submit" id="dispatch-submit">
+            <span>CARIMBAR NA LINHA DO TEMPO</span>
+            <b aria-hidden="true">↗</b>
+          </button>
+        </form>
+
+        <section class="dispatch-timeline-wrap">
+          <div class="dt-head">
+            <h3>LINHA DO TEMPO</h3>
+            <span id="dispatch-tl-count">0 ETAPAS</span>
+          </div>
+          <ol class="dispatch-timeline" id="dispatch-timeline"></ol>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+  <div class="panel-toast" id="panel-toast" role="status" aria-live="polite" hidden></div>
+</body>
+
+</html>

@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#040d09" />
+  <title>URBS · Visor Espacial — Montes Claros</title>
+  <meta name="description"
+    content="Cartografia colaborativa de precisão para monitoramento urbano em Montes Claros, MG." />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307140e'/%3E%3Ctext x='11' y='46' font-family='Arial,sans-serif' font-weight='700' font-size='38' fill='%23efeee5'%3Eu%3C/text%3E%3Ccircle cx='47' cy='42' r='6' fill='%23c7f36b'/%3E%3C/svg%3E" />
+
+
+  <!-- Blindagem zero-flash (Escuro + Claro + Handoff Satélite sem piscada) -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('urbs:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        if (sessionStorage.getItem('urbs:sat_handoff')) {
+          document.documentElement.classList.add('urbs-sat-incoming');
+        }
+      } catch (_) { }
+    })();
+  </script>
+  <style>
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      background: #040d09;
+      color: #f1f5ec;
+      overflow: hidden;
+    }
+
+    html[data-theme="light"]:not(.urbs-sat-incoming),
+    html[data-theme="light"]:not(.urbs-sat-incoming) body {
+      background: #eae8de;
+      color: #0a1a12;
+    }
+  </style>
+  <style>
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      background: #040d09;
+      color: #f1f5ec;
+      overflow: hidden;
+    }
+
+    html[data-theme="light"],
+    html[data-theme="light"] body {
+      background: #eae8de;
+      color: #0a1a12;
+    }
+  </style>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="assets/css/mapa-editorial.css?v=20261202-v4" />
+  <link rel="stylesheet" href="assets/css/theme-light.css?v=20261202-craft" />
+
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script defer src="assets/js/api.js?v=20261201-v2"></script>
+  <script defer src="assets/js/theme-ui.js?v=20261202-craft"></script>
+  <script defer src="assets/js/session-ui.js?v=20261130-final"></script>
+  <script defer src="assets/js/mapa-editorial.js?v=20261202-v4"></script>
+</head>
+
+<body class="urbs-map-booting">
+  <!-- CAMADA 0: Mapa 100% livre (OSM Tático Escuro / Esri Satélite) -->
+  <div id="urbs-map" class="map-canvas" role="application"
+    aria-label="Mapa interativo de ocorrências urbanas de Montes Claros"></div>
+  <div class="map-vignette" aria-hidden="true"></div>
+
+  <!-- CAMADA 1: Réguas cartográficas vivas + Radar + Fio Laser SVG -->
+  <div class="visor-ruler visor-ruler--top" id="ruler-top" aria-hidden="true"></div>
+  <div class="visor-ruler visor-ruler--left" id="ruler-left" aria-hidden="true"></div>
+  <div class="radar-stage" id="radar-stage" aria-hidden="true"></div>
+
+  <svg class="laser-overlay" id="laser-overlay" aria-hidden="true">
+    <path id="laser-glow" class="laser-path laser-path--glow" d="" />
+    <path id="laser-core" class="laser-path laser-path--core" d="" />
+    <circle id="laser-origin" class="laser-dot" cx="-20" cy="-20" r="3" />
+    <circle id="laser-target" class="laser-reticle" cx="-20" cy="-20" r="16" />
+  </svg>
+
+  <!-- CAMADA 2: Cabeçalho em 3 ilhas equilibradas -->
+  <header class="app-header hud-cascade" style="--hud-i:0">
+    <div class="island-brand">
+      <a href="index.html" class="brand-logo" aria-label="URBS — voltar ao início">urbs<span>.</span></a>
+      <div class="brand-telemetry" aria-hidden="true">
+        <span class="live-dot"></span>
+        <span id="live-coords-readout">16.7248° S · 43.8631° W</span>
+      </div>
+    </div>
+
+    <div class="command-island" role="search" aria-label="Busca e ferramentas rápidas do mapa">
+      <div class="cmd-search">
+        <label class="sr-only" for="map-search">Buscar endereço, título, categoria ou protocolo</label>
+        <span class="cmd-icon" aria-hidden="true">⌕</span>
+        <input id="map-search" type="search" placeholder="Buscar rua, título ou #protocolo..." autocomplete="off" />
+        <kbd class="cmd-kbd" aria-hidden="true">/</kbd>
+        <button type="button" class="cmd-clear" id="map-search-clear" hidden aria-label="Limpar busca">×</button>
+      </div>
+
+      <span class="cmd-sep" aria-hidden="true"></span>
+
+      <button type="button" class="cmd-filter-btn" id="filter-popover-btn" aria-expanded="false"
+        aria-controls="filter-popover" title="Abrir filtros de estágio e categoria [F]">
+        <span class="cmd-filter-icon" aria-hidden="true">⊞</span>
+        <span class="cmd-filter-text">FILTROS</span>
+        <em class="cmd-filter-badge" id="filter-badge-count" hidden>0</em>
+      </button>
+
+      <span class="cmd-sep" aria-hidden="true"></span>
+
+      <div class="cmd-layers" role="group" aria-label="Estilo cartográfico">
+        <button type="button" id="layer-dark" data-layer="dark">TÁTICO</button>
+        <button type="button" id="layer-sat" data-layer="satellite">SAT</button>
+      </div>
+
+      <button type="button" class="cmd-radar-btn" id="btn-radar-scan"
+        title="Disparar varredura de radar em Montes Claros [R]">
+        <span class="radar-glyph" aria-hidden="true">◉</span>
+        <span class="cmd-radar-text">RADAR</span>
+      </button>
+    </div>
+
+    <div class="island-actions">
+      <nav aria-label="Navegação principal" class="header-nav">
+        <a href="index.html" class="nav-link">INÍCIO</a>
+        <a href="login.html" class="nav-link">ENTRAR</a>
+      </nav>
+      <button type="button" class="urbs-theme-toggle" data-theme-toggle aria-label="Alternar para modo claro"
+        title="Alternar para modo claro">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      </button>
+      <a href="registro.html" class="header-cta" id="header-register-cta">
+        <span>REGISTRAR</span>
+        <b aria-hidden="true">↗</b>
+      </a>
+    </div>
+  </header>
+
+  <!-- Popover flutuante de Filtros (status reais do MySQL + categorias por ID + minhas ocorrências) -->
+  <div class="filter-popover" id="filter-popover" role="region" aria-label="Filtros do mapa" hidden>
+    <div class="fp-head">
+      <span class="fp-kicker">01 / FILTRAR TERRITÓRIO</span>
+      <button type="button" class="fp-reset" id="fp-reset-btn" hidden>LIMPAR TUDO ×</button>
+    </div>
+
+    <div class="fp-group">
+      <span class="fp-label">ESTÁGIO DA OCORRÊNCIA</span>
+      <div class="fp-status-grid" role="group" aria-label="Filtrar por estágio">
+        <button type="button" class="st-pill is-active" data-status="">
+          <span class="st-pill__name">Todos</span>
+          <em data-status-count="all">00</em>
+        </button>
+        <button type="button" class="st-pill" data-status="pending">
+          <i style="--dot:#f4a96e"></i>
+          <span class="st-pill__name">Pendente</span>
+          <em data-status-count="pending">00</em>
+        </button>
+        <button type="button" class="st-pill" data-status="in_analysis">
+          <i style="--dot:#f8df75"></i>
+          <span class="st-pill__name">Em análise</span>
+          <em data-status-count="in_analysis">00</em>
+        </button>
+        <button type="button" class="st-pill" data-status="in_progress">
+          <i style="--dot:#8dcdf3"></i>
+          <span class="st-pill__name">Em andamento</span>
+          <em data-status-count="in_progress">00</em>
+        </button>
+        <button type="button" class="st-pill" data-status="resolved">
+          <i style="--dot:#c7f36b"></i>
+          <span class="st-pill__name">Solucionado</span>
+          <em data-status-count="resolved">00</em>
+        </button>
+        <button type="button" class="st-pill" data-status="rejected">
+          <i style="--dot:#fb7185"></i>
+          <span class="st-pill__name">Rejeitada</span>
+          <em data-status-count="rejected">00</em>
+        </button>
+      </div>
+    </div>
+
+    <div class="fp-group">
+      <label class="fp-label" for="filter-category">CATEGORIA URBANA</label>
+      <div class="select-wrap">
+        <select id="filter-category" data-category-sync>
+          <option value="">Todas as categorias</option>
+        </select>
+        <span class="select-chevron" aria-hidden="true">▾</span>
+      </div>
+    </div>
+
+    <div class="fp-group fp-scope-row" id="fp-mine-wrap">
+      <button type="button" class="fp-mine-btn" id="btn-filter-mine" aria-pressed="false">
+        <span class="fp-mine-box" aria-hidden="true"></span>
+        <span>EXIBIR APENAS MINHAS OCORRÊNCIAS</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Trilha esquerda discreta: botão OCORRÊNCIAS + chip de filtros ativos -->
+  <div class="left-rail-trigger hud-cascade" style="--hud-i:1">
+    <button type="button" class="occ-trigger" id="occ-drawer-trigger" aria-expanded="false" aria-controls="occ-drawer"
+      title="Abrir índice lateral de ocorrências [L]">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span class="occ-trigger__label">OCORRÊNCIAS</span>
+      <strong class="occ-trigger__count" id="trigger-count">00</strong>
+      <b class="occ-trigger__arrow" aria-hidden="true">›</b>
+    </button>
+
+    <div class="active-filter-chip" id="active-filters-bar" hidden>
+      <span id="active-filters-text">FILTRO ATIVO</span>
+      <button type="button" id="active-filters-clear" aria-label="Limpar filtros ativos">×</button>
+    </div>
+  </div>
+
+  <!-- Barra lateral esquerda retrátil -->
+  <aside class="occ-drawer" id="occ-drawer" aria-label="Índice lateral de ocorrências" aria-hidden="true">
+    <div class="occ-drawer__shell">
+      <div class="mobile-handle" aria-hidden="true"><span></span></div>
+
+      <div class="occ-drawer__head">
+        <div class="occ-drawer__top-row">
+          <span class="source-pill" id="data-source-badge">CONECTANDO…</span>
+          <button type="button" class="occ-drawer__close" id="occ-drawer-close"
+            aria-label="Recolher lista de ocorrências">
+            <span>OCULTAR</span>
+            <b aria-hidden="true">‹</b>
+          </button>
+        </div>
+        <h1>Índice <em>territorial.</em></h1>
+      </div>
+
+      <!-- Métricas hairline clicáveis -->
+      <div class="drawer-metrics" role="group" aria-label="Resumo e filtro rápido por estágio">
+        <button type="button" class="dm-cell is-active" data-metric-status="">
+          <small>TOTAL</small>
+          <strong id="stat-total">00</strong>
+        </button>
+        <button type="button" class="dm-cell" data-metric-status="abertas" title="Filtrar pendentes e em análise">
+          <small>ABERTAS</small>
+          <strong id="stat-open">00</strong>
+        </button>
+        <button type="button" class="dm-cell" data-metric-status="in_progress" title="Filtrar em andamento">
+          <small>OBRA</small>
+          <strong id="stat-progress">00</strong>
+        </button>
+        <button type="button" class="dm-cell is-lime" data-metric-status="resolved" title="Filtrar solucionadas">
+          <small>SOLUC.</small>
+          <strong id="stat-resolved">00</strong>
+        </button>
+      </div>
+
+      <!-- Filtros compactos sincronizados -->
+      <div class="drawer-filters">
+        <div class="drawer-status-row" role="group" aria-label="Filtrar estágio na lista">
+          <button type="button" class="ds-chip is-active" data-status="">Todos</button>
+          <button type="button" class="ds-chip" data-status="pending"><i style="--dot:#f4a96e"></i>Pend.</button>
+          <button type="button" class="ds-chip" data-status="in_analysis"><i style="--dot:#f8df75"></i>Análise</button>
+          <button type="button" class="ds-chip" data-status="in_progress"><i style="--dot:#8dcdf3"></i>Obra</button>
+          <button type="button" class="ds-chip" data-status="resolved"><i style="--dot:#c7f36b"></i>OK</button>
+          <button type="button" class="ds-chip" data-status="rejected"><i style="--dot:#fb7185"></i>Rej.</button>
+        </div>
+
+        <div class="drawer-cat-row">
+          <label for="drawer-filter-category">CATEGORIA</label>
+          <div class="select-wrap select-wrap--compact">
+            <select id="drawer-filter-category" data-category-sync>
+              <option value="">Todas as categorias</option>
+            </select>
+            <span class="select-chevron" aria-hidden="true">▾</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-meta">
+        <span id="drawer-count-label">CARREGANDO…</span>
+        <button type="button" class="deck-reset" id="reset-filters" hidden>LIMPAR FILTROS ×</button>
+      </div>
+
+      <div class="drawer-list" id="occurrence-strip" role="list"></div>
+    </div>
+  </aside>
+
+  <!-- Banner de modo marcação rápida -->
+  <div class="pin-mode-banner" id="pin-mode-banner" hidden role="status" aria-live="polite">
+    <span class="live-dot"></span>
+    <span>CLIQUE NO PONTO EXATO DO MAPA PARA REGISTRAR</span>
+    <button type="button" id="cancel-pin-mode">CANCELAR [ESC]</button>
+  </div>
+
+  <!-- Controles minimalistas no canto inferior direito -->
+  <div class="map-controls-dock hud-cascade" id="map-controls-dock" style="--hud-i:2" role="toolbar"
+    aria-label="Ferramentas de navegação do mapa">
+    <button type="button" class="ctrl-btn is-accent" id="btn-quick-pin" title="Marcar ponto no mapa para novo registro">
+      <span aria-hidden="true">⊕</span>
+      <span class="ctrl-btn__text">MARCAR</span>
+    </button>
+
+    <button type="button" class="ctrl-btn" id="btn-center-moc" title="Centralizar em Montes Claros">
+      <span aria-hidden="true">⌖</span>
+      <span class="ctrl-btn__text">MOC</span>
+    </button>
+
+    <span class="ctrl-sep" aria-hidden="true"></span>
+
+    <div class="ctrl-zoom" role="group" aria-label="Controle de aproximação">
+      <button type="button" class="ctrl-zoom-btn" id="btn-zoom-out" aria-label="Afastar mapa">−</button>
+      <span class="ctrl-zoom-val" id="map-zoom-val" title="Nível de zoom atual">Z14</span>
+      <button type="button" class="ctrl-zoom-btn" id="btn-zoom-in" aria-label="Aproximar mapa">+</button>
+    </div>
+  </div>
+
+  <!-- CAMADA 3: PRANCHA EDITORIAL EM PAPEL CREME #efeee5 -->
+  <aside class="cream-sheet" id="dossier-drawer" role="dialog" aria-modal="false" aria-labelledby="dossier-title"
+    hidden>
+    <div class="sheet-shell">
+      <div class="mobile-handle mobile-handle--dark" aria-hidden="true"><span></span></div>
+
+      <div class="sheet-top">
+        <div class="sheet-stamp-group">
+          <span class="sheet-protocol" id="dossier-protocol">#URB-0000</span>
+          <span class="sheet-status" id="dossier-status">PENDENTE</span>
+        </div>
+        <button type="button" class="sheet-close" id="dossier-close" aria-label="Fechar dossiê">
+          <span>FECHAR</span>
+          <b aria-hidden="true">×</b>
+        </button>
+      </div>
+
+      <div class="sheet-scroll">
+        <div class="sheet-kicker-row">
+          <span class="sheet-category" id="dossier-category">INFRAESTRUTURA</span>
+          <span class="sheet-sector">MONTES CLAROS · MG</span>
+        </div>
+
+        <h2 id="dossier-title">Título da ocorrência</h2>
+
+        <!-- Barra arquitetônica de gestão do registro -->
+        <div class="sheet-owner-bar" id="sheet-owner-bar" hidden>
+          <span class="owner-bar__kicker">
+            <i aria-hidden="true"></i>
+            <span>GESTÃO DO REGISTRO</span>
+          </span>
+
+          <div class="owner-bar__actions">
+            <button type="button" class="owner-btn owner-btn--edit" id="btn-edit-occ">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+              <span>EDITAR</span>
+            </button>
+
+            <button type="button" class="owner-btn owner-btn--delete" id="btn-delete-occ">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6M14 11v6" />
+              </svg>
+              <span>EXCLUIR</span>
+            </button>
+
+            <span class="owner-lock-note" id="owner-lock-note" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+              <span>EM ATENDIMENTO · TRAVADO</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Protocolo de exclusão permanente (Carmim Abissal) -->
+        <div class="sheet-delete-confirm" id="sheet-delete-confirm" hidden role="alertdialog"
+          aria-labelledby="delete-confirm-msg">
+          <div class="del-vault__head">
+            <span class="del-vault__badge">
+              <i aria-hidden="true"></i>
+              <span>EXCLUSÃO PERMANENTE</span>
+            </span>
+            <span class="del-vault__code">AÇÃO IRREVERSÍVEL</span>
+          </div>
+
+          <p class="del-vault__msg" id="delete-confirm-msg">
+            Esta ocorrência e todo o histórico da linha do tempo serão removidos definitivamente do banco de dados.
+          </p>
+
+          <div class="delete-confirm-actions">
+            <button type="button" class="del-cancel-btn" id="btn-delete-cancel">MANTER REGISTRO</button>
+            <button type="button" class="del-confirm-btn" id="btn-delete-confirm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              </svg>
+              <span>CONFIRMAR EXCLUSÃO</span>
+            </button>
+          </div>
+
+          <p class="sheet-feedback is-error" id="delete-feedback" role="alert"></p>
+        </div>
+
+        <!-- Console de edição invertido (Obsidiana + feixes verde-lima) -->
+        <form class="sheet-edit-box" id="sheet-edit-form" hidden>
+          <div class="edit-console__head">
+            <div class="edit-console__title">
+              <span class="edit-live-dot" aria-hidden="true"></span>
+              <div>
+                <h3>MODO EDIÇÃO</h3>
+                <small>ALTERAÇÃO DIRETA NO BANCO</small>
+              </div>
+            </div>
+            <button type="button" class="edit-cancel-link" id="btn-edit-cancel" aria-label="Cancelar edição">
+              <span>CANCELAR</span>
+              <b aria-hidden="true">×</b>
+            </button>
+          </div>
+
+          <div class="edit-console__fields">
+            <div class="edit-field">
+              <label for="edit-occ-title"><em>01</em> TÍTULO DA OCORRÊNCIA</label>
+              <input id="edit-occ-title" type="text" minlength="3" maxlength="150"
+                placeholder="Resumo objetivo do problema" required />
+              <span class="edit-field__beam" aria-hidden="true"></span>
+            </div>
+
+            <div class="edit-field">
+              <label for="edit-occ-category"><em>02</em> CATEGORIA URBANA</label>
+              <div class="edit-select-wrap">
+                <select id="edit-occ-category" required></select>
+                <svg class="edit-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </div>
+              <span class="edit-field__beam" aria-hidden="true"></span>
+            </div>
+
+            <div class="edit-field">
+              <label for="edit-occ-address"><em>03</em> ENDEREÇO OU REFERÊNCIA</label>
+              <input id="edit-occ-address" type="text" maxlength="180"
+                placeholder="Ex.: Av. Dep. Esteves Rodrigues, próximo ao nº 420" />
+              <span class="edit-field__beam" aria-hidden="true"></span>
+            </div>
+
+            <div class="edit-field">
+              <label for="edit-occ-desc"><em>04</em> DESCRIÇÃO TÉCNICA</label>
+              <textarea id="edit-occ-desc" rows="3" maxlength="5000"
+                placeholder="Detalhe o ponto crítico, risco ou impacto no local..." required></textarea>
+              <span class="edit-field__beam" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <p class="sheet-feedback" id="edit-feedback" role="status" aria-live="polite"></p>
+
+          <button type="submit" class="edit-submit-btn" id="btn-edit-save">
+            <span>SALVAR ALTERAÇÕES</span>
+            <span class="edit-submit-btn__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </span>
+          </button>
+        </form>
+
+        <div class="sheet-media" id="dossier-media" hidden>
+          <img id="dossier-photo" alt="Registro fotográfico da ocorrência" />
+        </div>
+
+        <p class="sheet-desc" id="dossier-desc"></p>
+
+        <div class="sheet-specs">
+          <div class="spec-item">
+            <small>ENDEREÇO / LOCAL</small>
+            <strong id="dossier-location">—</strong>
+          </div>
+          <div class="spec-item">
+            <small>COORDENADAS</small>
+            <strong id="dossier-coords">—</strong>
+          </div>
+          <div class="spec-item">
+            <small>REGISTRADO POR</small>
+            <strong id="dossier-author">—</strong>
+          </div>
+          <div class="spec-item">
+            <small>DATA DE ABERTURA</small>
+            <strong id="dossier-date">—</strong>
+          </div>
+        </div>
+
+        <!-- Linha do Tempo Arquitetônica (history.php) -->
+        <section class="sheet-timeline-wrap" aria-labelledby="timeline-heading">
+          <div class="sheet-section-head">
+            <h3 id="timeline-heading">01 / LINHA DO TEMPO</h3>
+            <span id="timeline-count">0 ETAPAS</span>
+          </div>
+          <ol class="sheet-timeline" id="dossier-timeline"></ol>
+        </section>
+
+        <!-- Despacho técnico (update_status.php — exclusivo Resolver da categoria ou Master) -->
+        <section class="sheet-resolver" id="resolver-panel" hidden aria-labelledby="resolver-heading">
+          <div class="sheet-section-head">
+            <h3 id="resolver-heading">02 / DESPACHO TÉCNICO</h3>
+            <span>ACESSO AUTORIZADO</span>
+          </div>
+
+          <form id="status-update-form" class="sheet-form">
+            <div class="sheet-field">
+              <label for="update-status-select">NOVO ESTÁGIO</label>
+              <div class="select-wrap select-wrap--cream">
+                <select id="update-status-select" required>
+                  <option value="pending">Pendente</option>
+                  <option value="in_analysis">Em análise</option>
+                  <option value="in_progress">Em andamento</option>
+                  <option value="resolved">Solucionado</option>
+                  <option value="rejected">Rejeitada</option>
+                </select>
+                <span class="select-chevron" aria-hidden="true">▾</span>
+              </div>
+            </div>
+
+            <div class="sheet-field">
+              <label for="update-status-note">PARECER / COMENTÁRIO</label>
+              <textarea id="update-status-note" rows="2"
+                placeholder="Descreva a vistoria, equipe acionada ou solução concluída..." required></textarea>
+            </div>
+
+            <p class="sheet-feedback" id="resolver-feedback" role="status" aria-live="polite"></p>
+
+            <button type="submit" class="sheet-submit" id="resolver-submit">
+              <span>CARIMBAR NA LINHA DO TEMPO</span>
+              <b aria-hidden="true">↗</b>
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <div class="sheet-foot">
+        <button type="button" class="sheet-foot-btn" id="dossier-focus-pin">CENTRALIZAR PIN ⌖</button>
+        <button type="button" class="sheet-foot-btn" id="dossier-copy-coords">COPIAR COORDENADAS</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Lightbox em tela cheia para inspeção fotográfica -->
+  <div class="photo-lightbox" id="photo-lightbox" role="dialog" aria-modal="true"
+    aria-label="Visualização ampliada da foto" hidden>
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Fechar visualização ampliada">
+      <span>FECHAR</span>
+      <kbd>ESC</kbd>
+    </button>
+    <figure class="lightbox-figure">
+      <img id="lightbox-img" alt="Foto ampliada da ocorrência" />
+      <figcaption id="lightbox-caption"></figcaption>
+    </figure>
+  </div>
+
+  <div class="map-toast" id="map-toast" role="status" aria-live="polite" hidden></div>
+</body>
+
+</html>

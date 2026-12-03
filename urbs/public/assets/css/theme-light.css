@@ -1,0 +1,1257 @@
+/* URBS — Sistema de Acabamento Visual, Micro-Interações, Eclipse de Tema & Modo Diurno Cartográfico */
+
+/* Blindagem extra do container Leaflet */
+.map-canvas.leaflet-container,
+.map-canvas {
+  isolation: isolate;
+}
+
+/* ================= VIEW TRANSITION ECLIPSE (60FPS) ================= */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+html.urbs-theme-fading *,
+html.urbs-theme-fading *::before,
+html.urbs-theme-fading *::after {
+  transition:
+    background-color 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.28s ease,
+    box-shadow 0.36s ease !important;
+}
+
+/* ================= BOTÃO CELESTIAL DE TEMA (MORPH SOL <-> LUA) ================= */
+.urbs-theme-toggle {
+  position: relative;
+  overflow: hidden;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--line-soft, rgba(241, 245, 236, 0.14));
+  background: var(--glass, rgba(5, 16, 11, 0.84));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: var(--lime, #c7f36b);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 28px rgba(0, 0, 0, 0.32);
+  transition:
+    border-color 0.24s ease,
+    background 0.24s ease,
+    color 0.24s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease;
+}
+
+.urbs-theme-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  background: radial-gradient(circle at center, rgba(248, 223, 117, 0.28), transparent 68%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.urbs-theme-toggle:hover {
+  border-color: #f8df75;
+  color: #f8df75;
+  transform: translateY(-1.5px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 28px rgba(248, 223, 117, 0.18);
+}
+
+.urbs-theme-toggle:hover::after {
+  opacity: 1;
+}
+
+.urbs-theme-toggle:active {
+  transform: translateY(0) scale(0.94);
+}
+
+.urbs-theme-toggle svg {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  transition:
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s ease;
+}
+
+/* Estado Escuro: Sol visível, Lua recolhida */
+.urbs-theme-toggle .icon-sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.urbs-theme-toggle .icon-moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.35);
+}
+
+.urbs-theme-toggle:hover .icon-sun {
+  transform: rotate(45deg) scale(1.08);
+}
+
+/* Estado Claro: Lua visível, Sol recolhido */
+html[data-theme="light"] .urbs-theme-toggle .icon-sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.35);
+}
+
+html[data-theme="light"] .urbs-theme-toggle .icon-moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+html[data-theme="light"] .urbs-theme-toggle:hover .icon-moon {
+  transform: rotate(-16deg) scale(1.08);
+}
+
+@media (max-width: 960px) {
+  .urbs-theme-toggle {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* ================= PÍLULA HUD DE CONFIRMAÇÃO DE TEMA ================= */
+.urbs-theme-hud {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 140;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(5, 16, 11, 0.92);
+  border: 1px solid rgba(199, 243, 107, 0.38);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: #f1f5ec;
+  font: 600 9px/1 'DM Mono', monospace;
+  letter-spacing: 0.14em;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 16px) scale(0.95);
+  transition:
+    opacity 0.28s ease,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.urbs-theme-hud.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.urbs-theme-hud__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime, #c7f36b);
+  box-shadow: 0 0 10px var(--lime, #c7f36b);
+}
+
+.urbs-theme-hud kbd {
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(199, 243, 107, 0.3);
+  background: rgba(199, 243, 107, 0.12);
+  color: var(--lime, #c7f36b);
+  font: 600 8.5px/1 'DM Mono', monospace;
+}
+
+html[data-theme="light"] .urbs-theme-hud {
+  background: rgba(10, 26, 18, 0.94);
+  border-color: rgba(199, 243, 107, 0.42);
+  box-shadow: 0 18px 42px rgba(10, 26, 18, 0.26);
+}
+
+/* ================= MICRO-INTERAÇÕES GLOBAIS (ESCURO + CLARO) ================= */
+/* Ondulação tátil de clique */
+.header-cta,
+.occ-trigger,
+.ctrl-btn,
+.dock-btn,
+.submit-editorial,
+.receipt-primary,
+.owner-btn,
+.gps-inline-btn,
+.cmd-radar-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Mantém position: absolute do registro-editorial.css e só adiciona overflow para o ripple */
+.visor-return-btn {
+  overflow: hidden;
+}
+
+.urbs-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.36) 0%, rgba(199, 243, 107, 0.16) 55%, transparent 72%);
+  transform: scale(0);
+  pointer-events: none;
+  z-index: 1;
+  animation: urbsRippleExpand 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes urbsRippleExpand {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* Resposta física elástica ao pressionar */
+.header-cta:active,
+.occ-trigger:active,
+.ctrl-btn:active,
+.dock-btn:active,
+.submit-editorial:active,
+.receipt-primary:active,
+.cat-card:active,
+.st-pill:active,
+.ds-chip:active,
+.dm-cell:active {
+  transform: scale(0.97);
+}
+
+/* Feixe de brilho (sheen) nos botões principais */
+.header-cta::after,
+.submit-editorial::after,
+.receipt-primary::after,
+.edit-submit-btn::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -120%;
+  width: 55%;
+  height: 140%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.32) 50%, transparent 80%);
+  transform: skewX(-18deg);
+  pointer-events: none;
+  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.header-cta:hover::after,
+.submit-editorial:hover::after,
+.receipt-primary:hover::after,
+.edit-submit-btn:hover::after {
+  left: 145%;
+}
+
+/* Brilho especular reativo ao mouse (Modo Escuro) */
+.command-island,
+.island-brand,
+.header-left,
+.occ-trigger,
+.map-controls-dock,
+.visor-dock__group,
+.strip-card,
+.cat-card,
+.dm-cell,
+.coord-readout-box,
+.photo-dropzone {
+  background-image: radial-gradient(
+    220px circle at var(--spot-x, -160px) var(--spot-y, -160px),
+    rgba(199, 243, 107, calc(0.09 * var(--spot-op, 0))),
+    transparent 70%
+  );
+}
+
+/* Pulso sutil de vida no indicador AO VIVO */
+@keyframes urbsLiveBreath {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.28);
+    opacity: 0.72;
+  }
+}
+
+.live-dot {
+  animation: urbsLiveBreath 2.6s ease-in-out infinite;
+}
+
+/* Entrada suave dos cards da lista de ocorrências */
+@keyframes stripCardRise {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.occ-drawer.is-open .strip-card {
+  animation: stripCardRise 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.occ-drawer.is-open .strip-card:nth-child(1) { animation-delay: 25ms; }
+.occ-drawer.is-open .strip-card:nth-child(2) { animation-delay: 55ms; }
+.occ-drawer.is-open .strip-card:nth-child(3) { animation-delay: 85ms; }
+.occ-drawer.is-open .strip-card:nth-child(4) { animation-delay: 115ms; }
+.occ-drawer.is-open .strip-card:nth-child(5) { animation-delay: 145ms; }
+.occ-drawer.is-open .strip-card:nth-child(6) { animation-delay: 175ms; }
+
+/* Animação do ícone Radar ao passar o mouse */
+.cmd-radar-btn .radar-glyph {
+  display: inline-block;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cmd-radar-btn:hover .radar-glyph {
+  transform: scale(1.25) rotate(90deg);
+}
+
+/* Seta da gaveta e do CTA com movimento magnético */
+.occ-trigger__arrow,
+.header-cta b {
+  display: inline-block;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.occ-trigger:hover .occ-trigger__arrow {
+  transform: translateX(3px);
+}
+
+.header-cta:hover b {
+  transform: translate(2px, -2px);
+}
+
+/* Borda interna especular nas ilhas do modo escuro */
+.island-brand,
+.header-left,
+.command-island,
+.occ-trigger,
+.occ-drawer__shell,
+.map-controls-dock,
+.visor-dock__group,
+.visor-search,
+.visor-layer-pill {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 20px 48px rgba(0, 0, 0, 0.46);
+}
+
+/* ============================================================================
+   MODO DIURNO CARTOGRÁFICO — ATELIÊ DE PAPEL ALGODÃO & GRAFITE ESMERALDA
+   ============================================================================ */
+html[data-theme="light"] {
+  --void: #e8e5da;
+  --glass: rgba(252, 251, 246, 0.86);
+  --glass-deep: rgba(253, 252, 248, 0.96);
+  --cream: #faf9f2;
+  --cream-soft: #f0efe6;
+  --text: #0a1a12;
+  --muted: #4b6154;
+  --line: rgba(10, 26, 18, 0.15);
+  --line-soft: rgba(10, 26, 18, 0.095);
+  --day-accent: #2c6b19;
+  --day-accent-soft: rgba(44, 107, 25, 0.1);
+  --day-ink: #0a1a12;
+  --day-shadow-sm:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 2px rgba(10, 26, 18, 0.06),
+    0 12px 30px rgba(10, 26, 18, 0.11);
+  --day-shadow-lg:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 2px 6px rgba(10, 26, 18, 0.06),
+    0 24px 56px rgba(10, 26, 18, 0.16);
+}
+
+html[data-theme="light"],
+html[data-theme="light"] body {
+  background: var(--void);
+  color: var(--text);
+}
+
+/* Spotlight acetinado no modo claro */
+html[data-theme="light"] .command-island,
+html[data-theme="light"] .island-brand,
+html[data-theme="light"] .header-left,
+html[data-theme="light"] .occ-trigger,
+html[data-theme="light"] .map-controls-dock,
+html[data-theme="light"] .visor-dock__group,
+html[data-theme="light"] .strip-card,
+html[data-theme="light"] .cat-card,
+html[data-theme="light"] .dm-cell,
+html[data-theme="light"] .coord-readout-box,
+html[data-theme="light"] .photo-dropzone {
+  background-image: radial-gradient(
+    210px circle at var(--spot-x, -160px) var(--spot-y, -160px),
+    rgba(44, 107, 25, calc(0.11 * var(--spot-op, 0))),
+    transparent 70%
+  );
+}
+
+/* Botão de tema no modo claro */
+html[data-theme="light"] .urbs-theme-toggle {
+  color: var(--day-ink);
+  border-color: rgba(10, 26, 18, 0.15);
+  box-shadow: var(--day-shadow-sm);
+}
+
+html[data-theme="light"] .urbs-theme-toggle::after {
+  background: radial-gradient(circle at center, rgba(44, 107, 25, 0.22), transparent 68%);
+}
+
+html[data-theme="light"] .urbs-theme-toggle:hover {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+  box-shadow: 0 12px 26px rgba(10, 26, 18, 0.22);
+}
+
+/* ================= MAPA TÁTICO DIURNO + TEXTURA + RÉGUAS ================= */
+html[data-theme="light"] .map-canvas,
+html[data-theme="light"] .picker-canvas {
+  background: #e4e1d5;
+}
+
+/* Cartografia editorial clara: ruas ultra nítidas, verdes suaves, papel quente */
+html[data-theme="light"] .map-canvas.is-dark-mode .leaflet-tile-pane,
+html[data-theme="light"] .picker-canvas.is-dark-mode .leaflet-tile-pane {
+  filter: saturate(0.46) contrast(1.05) brightness(1.01) sepia(0.08);
+}
+
+html[data-theme="light"] .map-vignette,
+html[data-theme="light"] .visor-vignette {
+  background:
+    radial-gradient(circle at 50% 48%, transparent 62%, rgba(22, 38, 28, 0.11) 100%),
+    linear-gradient(180deg, rgba(22, 38, 28, 0.09) 0%, transparent 14%, transparent 86%, rgba(22, 38, 28, 0.11) 100%);
+}
+
+html[data-theme="light"] .visor-ruler {
+  opacity: 0.44;
+}
+
+html[data-theme="light"] .visor-ruler--top {
+  border-bottom-color: rgba(10, 26, 18, 0.14);
+  background-image:
+    repeating-linear-gradient(90deg, rgba(10, 26, 18, 0.44) 0 1px, transparent 1px 100px),
+    repeating-linear-gradient(90deg, rgba(10, 26, 18, 0.16) 0 1px, transparent 1px 20px);
+}
+
+html[data-theme="light"] .visor-ruler--left {
+  border-right-color: rgba(10, 26, 18, 0.14);
+  background-image:
+    repeating-linear-gradient(180deg, rgba(10, 26, 18, 0.44) 0 1px, transparent 1px 100px),
+    repeating-linear-gradient(180deg, rgba(10, 26, 18, 0.16) 0 1px, transparent 1px 20px);
+}
+
+html[data-theme="light"] .leaflet-control-attribution {
+  background: rgba(252, 251, 246, 0.86) !important;
+  color: #4b6154 !important;
+  border: 1px solid rgba(10, 26, 18, 0.1);
+  border-radius: 3px;
+}
+
+html[data-theme="light"] .leaflet-control-attribution a {
+  color: var(--day-ink) !important;
+}
+
+/* Radar e Fio Laser SVG de alta nitidez */
+html[data-theme="light"] .radar-wave {
+  border-color: rgba(44, 107, 25, 0.85);
+  background: radial-gradient(circle, transparent 58%, rgba(44, 107, 25, 0.14) 84%, rgba(199, 243, 107, 0.36) 100%);
+  box-shadow: 0 0 38px rgba(44, 107, 25, 0.24), inset 0 0 24px rgba(44, 107, 25, 0.12);
+}
+
+html[data-theme="light"] .laser-path--glow {
+  stroke: rgba(10, 26, 18, 0.56);
+  stroke-width: 5px;
+}
+
+html[data-theme="light"] .laser-path--core {
+  stroke: #c7f36b;
+  stroke-width: 1.7px;
+}
+
+html[data-theme="light"] .laser-dot {
+  fill: var(--day-ink);
+}
+
+html[data-theme="light"] .laser-reticle {
+  fill: rgba(199, 243, 107, 0.22);
+  stroke: var(--day-ink);
+  stroke-width: 1.5px;
+}
+
+/* ================= SUPERFÍCIES DE VIDRO MARFIM ================= */
+html[data-theme="light"] .island-brand,
+html[data-theme="light"] .header-left,
+html[data-theme="light"] .command-island,
+html[data-theme="light"] .nav-link,
+html[data-theme="light"] .urbs-user-trigger,
+html[data-theme="light"] .occ-trigger,
+html[data-theme="light"] .map-controls-dock,
+html[data-theme="light"] .visor-search,
+html[data-theme="light"] .visor-layer-pill,
+html[data-theme="light"] .visor-dock__group {
+  border-color: rgba(10, 26, 18, 0.14);
+  box-shadow: var(--day-shadow-sm);
+}
+
+html[data-theme="light"] .brand-logo {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .brand-logo span {
+  color: #4b9416;
+}
+
+html[data-theme="light"] .live-dot {
+  background: #4b9416;
+  box-shadow: 0 0 0 3px rgba(75, 148, 22, 0.16), 0 0 10px rgba(75, 148, 22, 0.5);
+}
+
+html[data-theme="light"] .nav-link {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .nav-link:hover,
+html[data-theme="light"] .nav-link.is-highlight {
+  border-color: var(--day-ink);
+  background: #ffffff;
+  color: var(--day-accent);
+}
+
+html[data-theme="light"] .header-cta {
+  background: linear-gradient(135deg, #0d2318 0%, #07150e 100%);
+  border-color: var(--day-ink);
+  color: var(--lime);
+  box-shadow: 0 12px 26px rgba(10, 26, 18, 0.22);
+}
+
+html[data-theme="light"] .header-cta:hover {
+  background: linear-gradient(135deg, #163726 0%, #0c2117 100%);
+  color: #e2ffa6;
+  box-shadow: 0 16px 32px rgba(10, 26, 18, 0.28);
+}
+
+/* Menu de perfil (session-ui.js) */
+html[data-theme="light"] .urbs-user-trigger {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .urbs-user-trigger:hover,
+html[data-theme="light"] .urbs-user-menu.is-open .urbs-user-trigger {
+  border-color: var(--day-ink);
+  background: #ffffff;
+}
+
+html[data-theme="light"] .urbs-user-avatar {
+  background: linear-gradient(135deg, #10291c 0%, #07150e 100%);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .urbs-user-caret {
+  color: var(--day-accent);
+}
+
+html[data-theme="light"] .urbs-user-dropdown {
+  background: rgba(253, 252, 248, 0.98);
+  border-color: rgba(10, 26, 18, 0.16);
+  box-shadow: var(--day-shadow-lg);
+}
+
+html[data-theme="light"] .urbs-user-summary strong {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .urbs-user-summary span {
+  color: var(--day-accent);
+}
+
+html[data-theme="light"] .urbs-user-item {
+  color: #1a3025;
+}
+
+html[data-theme="light"] .urbs-user-item:hover {
+  background: var(--day-accent-soft);
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .urbs-user-item.is-danger {
+  color: #be123c;
+}
+
+html[data-theme="light"] .urbs-user-item.is-danger:hover {
+  background: rgba(190, 18, 60, 0.1);
+  color: #9f1239;
+}
+
+/* ================= MAPA.HTML — COMANDO, FILTROS & GAVETA ================= */
+html[data-theme="light"] .cmd-icon,
+html[data-theme="light"] .cmd-filter-icon {
+  color: var(--day-accent);
+}
+
+html[data-theme="light"] .cmd-search input {
+  color: var(--day-ink);
+  caret-color: var(--day-accent);
+}
+
+html[data-theme="light"] .cmd-search input::placeholder {
+  color: #6b7f73;
+}
+
+html[data-theme="light"] .cmd-kbd {
+  background: rgba(10, 26, 18, 0.05);
+  border-color: rgba(10, 26, 18, 0.14);
+  color: #4b6154;
+}
+
+html[data-theme="light"] .cmd-clear:hover {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .cmd-filter-btn {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .cmd-filter-btn:hover,
+html[data-theme="light"] .cmd-filter-btn.is-open,
+html[data-theme="light"] .cmd-filter-btn.has-filters {
+  background: var(--day-accent-soft);
+  border-color: rgba(44, 107, 25, 0.34);
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .cmd-filter-badge {
+  background: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .cmd-layers {
+  background: rgba(10, 26, 18, 0.07);
+}
+
+html[data-theme="light"] .cmd-layers button {
+  color: #4b6154;
+}
+
+html[data-theme="light"] .cmd-layers button.is-active {
+  background: var(--day-ink);
+  color: var(--lime);
+  box-shadow: 0 2px 6px rgba(10, 26, 18, 0.18);
+}
+
+html[data-theme="light"] .cmd-radar-btn {
+  border-color: rgba(10, 26, 18, 0.2);
+  background: rgba(10, 26, 18, 0.05);
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .cmd-radar-btn:hover {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+}
+
+/* Popover de filtros */
+html[data-theme="light"] .filter-popover {
+  border-color: rgba(10, 26, 18, 0.16);
+  box-shadow: var(--day-shadow-lg);
+}
+
+html[data-theme="light"] .fp-kicker {
+  color: var(--day-accent);
+}
+
+html[data-theme="light"] .fp-reset {
+  color: #be123c;
+}
+
+html[data-theme="light"] .st-pill {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(10, 26, 18, 0.13);
+  color: #1a3025;
+}
+
+html[data-theme="light"] .st-pill i,
+html[data-theme="light"] .ds-chip i,
+html[data-theme="light"] .strip-card__status i {
+  box-shadow: 0 0 0 1px rgba(10, 26, 18, 0.28);
+}
+
+html[data-theme="light"] .st-pill:hover {
+  border-color: var(--day-ink);
+  background: #ffffff;
+  color: var(--day-ink);
+  transform: translateY(-1px);
+}
+
+html[data-theme="light"] .st-pill.is-active {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+  box-shadow: 0 6px 16px rgba(10, 26, 18, 0.18);
+}
+
+html[data-theme="light"] .st-pill.is-active i {
+  background: var(--lime);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .st-pill.is-active em {
+  color: rgba(199, 243, 107, 0.8);
+}
+
+html[data-theme="light"] .fp-mine-btn {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(10, 26, 18, 0.14);
+  color: #1d3327;
+}
+
+html[data-theme="light"] .fp-mine-box {
+  border-color: rgba(10, 26, 18, 0.35);
+}
+
+html[data-theme="light"] .fp-mine-btn:hover {
+  border-color: var(--day-ink);
+  background: #ffffff;
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .fp-mine-btn.is-active {
+  background: var(--day-accent-soft);
+  border-color: var(--day-accent);
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .fp-mine-btn.is-active .fp-mine-box {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+}
+
+html[data-theme="light"] .fp-mine-btn.is-active .fp-mine-box::after {
+  color: var(--lime);
+}
+
+/* Gaveta lateral esquerda com micro-grade arquitetônica no topo */
+html[data-theme="light"] .occ-trigger:hover {
+  border-color: var(--day-ink);
+  background: #ffffff;
+}
+
+html[data-theme="light"] .occ-trigger__count {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .occ-trigger__arrow,
+html[data-theme="light"] .occ-drawer__close b {
+  color: var(--day-accent);
+}
+
+html[data-theme="light"] .active-filter-chip {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+  box-shadow: 0 10px 24px rgba(10, 26, 18, 0.2);
+}
+
+html[data-theme="light"] .active-filter-chip button {
+  color: #f1f5ec;
+}
+
+html[data-theme="light"] .occ-drawer__shell {
+  border-color: rgba(10, 26, 18, 0.15);
+  box-shadow: var(--day-shadow-lg);
+}
+
+html[data-theme="light"] .occ-drawer__head {
+  background-color: rgba(247, 246, 239, 0.72);
+  background-image: radial-gradient(rgba(10, 26, 18, 0.09) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+html[data-theme="light"] .source-pill {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .source-pill.is-demo {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+html[data-theme="light"] .occ-drawer__head h1 {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .occ-drawer__head h1 em,
+html[data-theme="light"] .dm-cell.is-lime strong,
+html[data-theme="light"] .deck-reset {
+  color: var(--day-accent);
+}
+
+html[data-theme="light"] .occ-drawer__close:hover {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .dm-cell::after {
+  background: var(--day-ink);
+}
+
+html[data-theme="light"] .dm-cell:hover {
+  background: rgba(10, 26, 18, 0.04);
+}
+
+html[data-theme="light"] .dm-cell.is-active {
+  background: var(--day-accent-soft);
+}
+
+html[data-theme="light"] .ds-chip {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(10, 26, 18, 0.13);
+  color: #1f3629;
+}
+
+html[data-theme="light"] .ds-chip:hover {
+  border-color: var(--day-ink);
+  background: #ffffff;
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .ds-chip.is-active {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .ds-chip.is-active i {
+  background: var(--lime);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .drawer-cat-row {
+  border-bottom-color: rgba(10, 26, 18, 0.15);
+}
+
+html[data-theme="light"] .drawer-meta {
+  background: rgba(10, 26, 18, 0.025);
+  color: #4b6154;
+}
+
+html[data-theme="light"] .drawer-list {
+  scrollbar-color: rgba(10, 26, 18, 0.22) transparent;
+}
+
+html[data-theme="light"] .strip-card:hover,
+html[data-theme="light"] .strip-card.is-selected {
+  background-color: rgba(44, 107, 25, 0.08);
+}
+
+html[data-theme="light"] .strip-card strong {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .strip-card__num {
+  color: var(--day-accent);
+  font-weight: 600;
+}
+
+html[data-theme="light"] .strip-card__status {
+  color: #1d3327;
+}
+
+html[data-theme="light"] .owner-chip-mini {
+  background: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .strip-empty-cta {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+}
+
+/* Dropdown editorial de categorias (.urbs-select) */
+html[data-theme="light"] .urbs-select__trigger {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(10, 26, 18, 0.15);
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .urbs-select__trigger:hover {
+  border-color: var(--day-ink);
+  background: #ffffff;
+}
+
+html[data-theme="light"] .urbs-select.is-open .urbs-select__trigger {
+  border-color: var(--day-ink);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(10, 26, 18, 0.07);
+}
+
+html[data-theme="light"] .select-wrap--compact .urbs-select__trigger {
+  background: transparent;
+}
+
+html[data-theme="light"] .select-wrap--compact .urbs-select__trigger:hover,
+html[data-theme="light"] .select-wrap--compact .urbs-select.is-open .urbs-select__trigger {
+  background: rgba(10, 26, 18, 0.06);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .urbs-select.has-value .urbs-select__dot {
+  background: var(--day-accent);
+  box-shadow: 0 0 0 3px rgba(44, 107, 25, 0.16);
+}
+
+html[data-theme="light"] .urbs-select__arrow {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .urbs-select__menu {
+  background: rgba(253, 252, 248, 0.99);
+  border-color: rgba(10, 26, 18, 0.16);
+  box-shadow: var(--day-shadow-lg);
+  scrollbar-color: rgba(10, 26, 18, 0.25) transparent;
+}
+
+html[data-theme="light"] .urbs-select__option {
+  color: #1a3025;
+}
+
+html[data-theme="light"] .urbs-select__option:hover {
+  background: var(--day-accent-soft);
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .urbs-select__option:hover .urbs-select__code {
+  color: var(--day-accent);
+}
+
+html[data-theme="light"] .urbs-select__option.is-selected {
+  background: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .urbs-select__option.is-selected .urbs-select__code,
+html[data-theme="light"] .urbs-select__option.is-selected .urbs-select__check {
+  color: var(--lime);
+}
+
+/* Controles do canto inferior direito */
+html[data-theme="light"] .ctrl-btn {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .ctrl-btn:hover {
+  background: rgba(10, 26, 18, 0.07);
+  color: var(--day-accent);
+}
+
+html[data-theme="light"] .ctrl-btn.is-accent {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .ctrl-btn.is-accent:hover,
+html[data-theme="light"] .ctrl-btn.is-accent.is-active {
+  background: #173024;
+  border-color: #173024;
+  color: #e2ffa6;
+}
+
+html[data-theme="light"] .ctrl-zoom-btn {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .ctrl-zoom-btn:hover {
+  background: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .ctrl-zoom-val {
+  color: var(--day-accent);
+  font-weight: 700;
+}
+
+/* Pinos joia de alto contraste sobre o mapa claro */
+html[data-theme="light"] .urbs-pin__frame {
+  background: rgba(9, 23, 16, 0.88);
+  border-width: 1.6px;
+  opacity: 0.98;
+  box-shadow:
+    0 0 0 2px rgba(252, 251, 246, 0.88),
+    0 6px 16px rgba(9, 23, 16, 0.28);
+}
+
+html[data-theme="light"] .urbs-pin:hover .urbs-pin__frame,
+html[data-theme="light"] .urbs-pin.is-active .urbs-pin__frame {
+  box-shadow:
+    0 0 0 2.5px rgba(252, 251, 246, 0.96),
+    0 10px 24px rgba(9, 23, 16, 0.34);
+}
+
+html[data-theme="light"] .urbs-pin__tag {
+  background: var(--day-ink);
+  color: var(--lime);
+  border: 1px solid rgba(199, 243, 107, 0.3);
+}
+
+html[data-theme="light"] .leaflet-tooltip.urbs-tooltip {
+  background: var(--day-ink);
+  border-color: rgba(199, 243, 107, 0.34);
+  color: #f1f5ec;
+  box-shadow: 0 16px 34px rgba(10, 26, 18, 0.32);
+}
+
+html[data-theme="light"] .urbs-tooltip small {
+  color: var(--lime);
+}
+
+html[data-theme="light"] .mobile-handle span {
+  background: rgba(10, 26, 18, 0.22);
+}
+
+/* Prancha Marfim Editorial (Dossiê + Registro) com textura sutil no cabeçalho */
+html[data-theme="light"] .sheet-shell {
+  background: #fbfaf4;
+  border-color: rgba(10, 26, 18, 0.14);
+  box-shadow: var(--day-shadow-lg);
+}
+
+html[data-theme="light"] .sheet-top {
+  background-color: #f5f4ec;
+  background-image: radial-gradient(rgba(10, 26, 18, 0.075) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+html[data-theme="light"] .sheet-foot {
+  background: #f1f0e7;
+}
+
+html[data-theme="light"] .pin-mode-banner {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: #f1f5ec;
+  box-shadow: 0 18px 40px rgba(10, 26, 18, 0.28);
+}
+
+html[data-theme="light"] .map-toast,
+html[data-theme="light"] .reg-toast {
+  background: var(--day-ink);
+  color: #f1f5ec;
+  border-left-color: var(--lime);
+  box-shadow: 0 16px 36px rgba(10, 26, 18, 0.26);
+}
+
+/* ================= REGISTRO.HTML — VISOR & PRANCHA DIURNOS ================= */
+html[data-theme="light"] .visor-search__icon {
+  color: var(--day-accent);
+}
+
+html[data-theme="light"] .visor-search input {
+  color: var(--day-ink);
+  caret-color: var(--day-accent);
+}
+
+html[data-theme="light"] .visor-search input::placeholder {
+  color: #6b7f73;
+}
+
+html[data-theme="light"] .visor-search__go {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .visor-search__go:hover:not(:disabled) {
+  background: #173024;
+  color: #e2ffa6;
+}
+
+html[data-theme="light"] .visor-search-results {
+  background: rgba(253, 252, 248, 0.99);
+  border-color: rgba(10, 26, 18, 0.16);
+  box-shadow: var(--day-shadow-lg);
+}
+
+html[data-theme="light"] .geo-result-item strong {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .geo-result-item:hover {
+  background: var(--day-accent-soft);
+}
+
+html[data-theme="light"] .visor-layer-pill button {
+  color: #4b6154;
+}
+
+html[data-theme="light"] .visor-layer-pill button:hover {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .visor-layer-pill button.is-active {
+  background: var(--day-ink);
+  color: var(--lime);
+  box-shadow: 0 4px 12px rgba(10, 26, 18, 0.18);
+}
+
+html[data-theme="light"] .visor-prompt-pill {
+  background: rgba(253, 252, 248, 0.94);
+  border-color: rgba(10, 26, 18, 0.18);
+  color: var(--day-ink);
+  box-shadow: var(--day-shadow-sm);
+}
+
+html[data-theme="light"] .visor-prompt-pill.is-locked {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .visor-prompt-pill.is-error {
+  background: #be123c;
+  border-color: #be123c;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .dock-btn {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .dock-btn:hover {
+  background: rgba(10, 26, 18, 0.07);
+  color: var(--day-accent);
+}
+
+html[data-theme="light"] .dock-btn.is-accent {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .dock-btn.is-accent:hover:not(:disabled) {
+  background: #173024;
+  border-color: #173024;
+  color: #e2ffa6;
+}
+
+html[data-theme="light"] .dock-zoom button {
+  color: var(--day-ink);
+}
+
+html[data-theme="light"] .dock-zoom button:hover {
+  background: var(--day-ink);
+  color: var(--lime);
+}
+
+html[data-theme="light"] .dock-zoom span {
+  color: var(--day-accent);
+  font-weight: 700;
+}
+
+html[data-theme="light"] .visor-return-btn {
+  background: var(--day-ink);
+  border-color: var(--day-ink);
+  color: var(--lime);
+  box-shadow: 0 14px 32px rgba(10, 26, 18, 0.28);
+}
+
+html[data-theme="light"] .reg-pin__diamond {
+  background: rgba(9, 23, 16, 0.9);
+  box-shadow:
+    0 0 0 2.5px rgba(252, 251, 246, 0.9),
+    0 8px 20px rgba(9, 23, 16, 0.3);
+}
+
+html[data-theme="light"] .reg-pin__pulse {
+  border-color: var(--day-accent);
+}
+
+html[data-theme="light"] .reg-pin__stamp {
+  background: var(--day-ink);
+  color: var(--lime);
+  border: 1px solid rgba(199, 243, 107, 0.35);
+}
+
+/* Cartões internos da Prancha de Registro elevados sobre o papel marfim */
+html[data-theme="light"] .coord-readout-box {
+  background-color: #f2f1e8;
+  border-color: rgba(10, 26, 18, 0.14);
+}
+
+html[data-theme="light"] .coord-readout-box.is-set {
+  background-color: #e8f0dd;
+  border-color: rgba(44, 107, 25, 0.38);
+}
+
+html[data-theme="light"] .cat-card {
+  background-color: rgba(255, 255, 255, 0.82);
+  border-color: rgba(10, 26, 18, 0.15);
+  box-shadow: 0 1px 2px rgba(10, 26, 18, 0.04);
+}
+
+html[data-theme="light"] .cat-card:hover {
+  background-color: #ffffff;
+  border-color: var(--day-ink);
+  box-shadow: 0 8px 20px rgba(10, 26, 18, 0.09);
+}
+
+html[data-theme="light"] .cat-card.is-selected {
+  background-color: var(--day-ink);
+  background-image: none;
+  border-color: var(--day-ink);
+  box-shadow: 0 10px 24px rgba(10, 26, 18, 0.22);
+}
+
+html[data-theme="light"] .photo-dropzone {
+  background-color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(10, 26, 18, 0.22);
+}
+
+html[data-theme="light"] .photo-dropzone:hover,
+html[data-theme="light"] .photo-dropzone.is-dragover {
+  background-color: rgba(199, 243, 107, 0.18);
+  border-color: var(--day-ink);
+}
+
+/* ================= RESPEITO A MOVIMENTO REDUZIDO ================= */
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .urbs-ripple,
+  .occ-drawer.is-open .strip-card {
+    animation: none !important;
+  }
+
+  .urbs-theme-toggle svg,
+  .urbs-theme-hud,
+  .header-cta::after,
+  .submit-editorial::after,
+  .receipt-primary::after {
+    transition: none !important;
+  }
+}
