@@ -4,103 +4,99 @@
 require_once __DIR__ . '/../../../src/middlewares/auth.php';
 require_once __DIR__ . '/../../../config/database.php';
 
-// Exige que seja Empresa Solucionadora (resolver) ou Master
 requireResolverOrMaster();
 
-header('Content-Type: application/json; charset=utf-8');
-
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Método não permitido. Utilize POST.']);
-    exit;
+    sendJson(405, ['success' => false, 'message' => 'Método não permitido. Utilize POST.']);
 }
 
 $input = json_decode(file_get_contents('php://input'), true);
 if (!is_array($input)) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'Envie os dados em formato JSON válido.'], JSON_UNESCAPED_UNICODE);
-    exit;
+    sendJson(400, ['success' => false, 'message' => 'Envie os dados em formato JSON válido.']);
 }
+
 $occurrence_id = filter_var($input['occurrence_id'] ?? 0, FILTER_VALIDATE_INT);
-$new_status = $input['status'] ?? '';
-$rawComment = is_string($input['comment'] ?? null) ? trim($input['comment']) : '';
-$comment = $rawComment !== '' ? $rawComment : 'Status atualizado pela equipe responsável.';
+$new_status    = $input['status'] ?? '';
+$rawComment    = is_string($input['comment'] ?? null) ? trim($input['comment']) : '';
 
 $valid_statuses = ['pending', 'in_analysis', 'in_progress', 'resolved', 'rejected'];
 
 if (!$occurrence_id || !in_array($new_status, $valid_statuses, true)) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'Dados inválidos ou status incorreto.']);
-    exit;
+    sendJson(400, ['success' => false, 'message' => 'Dados inválidos ou status incorreto.']);
 }
 
+if (mb_strlen($rawComment, 'UTF-8') > 500) {
+    sendJson(400, ['success' => false, 'message' => 'O parecer técnico deve ter no máximo 500 caracteres.']);
+}
+
+if ($new_status === 'rejected' && $rawComment === '') {
+    sendJson(400, ['success' => false, 'message' => 'Informe o motivo da recusa no parecer técnico.']);
+}
+
+$comment = $rawComment !== '' ? $rawComment : 'Status atualizado pela equipe responsável.';
+
 try {
-    // 1. Buscar a ocorrência atual para checar a categoria e o status anterior
-    $sqlCheck = "SELECT status, category_id FROM occurrences WHERE id = :id LIMIT 1";
-    $stmtCheck = $pdo->prepare($sqlCheck);
+    $stmtCheck = $pdo->prepare('SELECT status, category_id FROM occurrences WHERE id = :id LIMIT 1');
     $stmtCheck->execute([':id' => $occurrence_id]);
     $occurrence = $stmtCheck->fetch(PDO::FETCH_ASSOC);
 
     if (!$occurrence) {
-        http_response_code(404);
-        echo json_encode(['success' => false, 'message' => 'Ocorrência não encontrada.']);
-        exit;
+        sendJson(404, ['success' => false, 'message' => 'Ocorrência não encontrada.']);
     }
 
-    // 2. Se for um 'resolver' vinculado a uma categoria, impedir que mexa na área de outra empresa
     if (
         $_SESSION['role'] === 'resolver' && (
-        $_SESSION['category_id'] === null ||
-        (int) $occurrence['category_id'] !== (int) $_SESSION['category_id']
-    )){
-        http_response_code(403);
-        echo json_encode([
+            $_SESSION['category_id'] === null ||
+            (int) $occurrence['category_id'] !== (int) $_SESSION['category_id']
+        )
+    ) {
+        sendJson(403, [
             'success' => false,
             'message' => 'Acesso negado: esta ocorrência pertence a outra categoria de atendimento.'
-        ], JSON_UNESCAPED_UNICODE);
-        exit;
+        ]);
     }
 
     $previous_status = $occurrence['status'];
 
-    // Iniciar transação para atualizar ocorrência e gravar histórico juntos
+    if ($new_status === $previous_status && $rawComment === '') {
+        sendJson(400, [
+            'success' => false,
+            'message' => 'Selecione um novo status ou escreva um parecer técnico para registrar no histórico.'
+        ]);
+    }
+
     $pdo->beginTransaction();
 
-    // 3. Atualizar o status na tabela occurrences
-    $sqlUpdate = "UPDATE occurrences SET status = :status WHERE id = :id";
-    $stmtUpdate = $pdo->prepare($sqlUpdate);
+    $stmtUpdate = $pdo->prepare('UPDATE occurrences SET status = :status WHERE id = :id');
     $stmtUpdate->execute([
         ':status' => $new_status,
-        ':id' => $occurrence_id
+        ':id'     => $occurrence_id,
     ]);
 
-    // 4. Registrar a mudança no histórico com previous_status e new_status
-    $sqlHistory = "INSERT INTO occurrence_history (occurrence_id, user_id, previous_status, new_status, comment) 
-                   VALUES (:occurrence_id, :user_id, :previous_status, :new_status, :comment)";
-    $stmtHistory = $pdo->prepare($sqlHistory);
+    $stmtHistory = $pdo->prepare(
+        'INSERT INTO occurrence_history (occurrence_id, user_id, previous_status, new_status, comment)
+         VALUES (:occurrence_id, :user_id, :previous_status, :new_status, :comment)'
+    );
     $stmtHistory->execute([
         ':occurrence_id'   => $occurrence_id,
         ':user_id'         => $_SESSION['user_id'],
         ':previous_status' => $previous_status,
         ':new_status'      => $new_status,
-        ':comment'         => $comment
+        ':comment'         => $comment,
     ]);
 
     $pdo->commit();
 
-    http_response_code(200);
-    echo json_encode([
-        'success' => true,
-        'message' => 'Status atualizado com sucesso!',
+    sendJson(200, [
+        'success'         => true,
+        'message'         => 'Status atualizado com sucesso!',
         'previous_status' => $previous_status,
-        'new_status' => $new_status
-    ], JSON_UNESCAPED_UNICODE);
-
+        'new_status'      => $new_status,
+    ]);
 } catch (PDOException $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
     error_log('Erro ao atualizar status no Urbs: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['success' => false, 'message' => 'Erro interno ao atualizar status.']);
+    sendJson(500, ['success' => false, 'message' => 'Erro interno ao atualizar status.']);
 }

@@ -49,10 +49,12 @@ if ($title === '' || $description === '' || !$category_id || $latitude === null 
     exit;
 }
 
-if (mb_strlen($title, 'UTF-8') > 150 || mb_strlen($address, 'UTF-8') > 180 || mb_strlen($description, 'UTF-8') > 5000) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'Um dos campos excede o tamanho permitido.'], JSON_UNESCAPED_UNICODE);
-    exit;
+if (mb_strlen($title, 'UTF-8') < 3 || mb_strlen($description, 'UTF-8') < 8) {
+    sendJson(400, ['success' => false, 'message' => 'Informe um título (mín. 3 caracteres) e uma descrição detalhada (mín. 8 caracteres).']);
+}
+
+if (mb_strlen($title, 'UTF-8') > 150 || mb_strlen($address, 'UTF-8') > 180 || mb_strlen($description, 'UTF-8') > 1500) {
+    sendJson(400, ['success' => false, 'message' => 'Um dos campos excede o tamanho permitido.']);
 }
 
 $latitude  = filter_var($latitude, FILTER_VALIDATE_FLOAT);

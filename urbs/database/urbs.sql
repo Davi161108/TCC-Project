@@ -1,5 +1,5 @@
--- URBS — esquema inicial para MySQL / MariaDB.
--- Importe este arquivo uma vez no phpMyAdmin antes de abrir a aplicação.
+-- URBS — esquema consolidado para MySQL / MariaDB.
+-- Pode ser importado no phpMyAdmin com segurança mesmo se o banco já existir.
 
 CREATE DATABASE IF NOT EXISTS urbs
   CHARACTER SET utf8mb4
@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS users (
   cnpj VARCHAR(20) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_users_cnpj (cnpj),
   CONSTRAINT fk_users_category FOREIGN KEY (category_id)
     REFERENCES categories(id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -47,6 +48,7 @@ CREATE TABLE IF NOT EXISTS occurrences (
   address VARCHAR(180) NOT NULL DEFAULT '',
   latitude DECIMAL(10,7) NOT NULL,
   longitude DECIMAL(10,7) NOT NULL,
+  photo_url VARCHAR(255) NULL DEFAULT NULL,
   status ENUM('pending', 'in_analysis', 'in_progress', 'resolved', 'rejected') NOT NULL DEFAULT 'pending',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
@@ -86,17 +88,14 @@ CREATE TABLE IF NOT EXISTS partner_requests (
   cnpj VARCHAR(20) NOT NULL,
   justification TEXT NULL,
   status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+  review_note VARCHAR(500) NULL DEFAULT NULL,
+  reviewed_at DATETIME NULL DEFAULT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_partner_user FOREIGN KEY (user_id)
     REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT fk_partner_category FOREIGN KEY (category_id)
-    REFERENCES categories(id) ON DELETE RESTRICT ON UPDATE CASCADE
+    REFERENCES categories(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+  INDEX idx_partner_status (status),
+  INDEX idx_partner_cnpj (cnpj)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-ALTER TABLE occurrences
-ADD COLUMN photo_url VARCHAR(255) NULL DEFAULT NULL AFTER longitude;
-
-ALTER TABLE partner_requests
-ADD COLUMN review_note VARCHAR(500) NULL DEFAULT NULL AFTER status,
-ADD COLUMN reviewed_at DATETIME NULL DEFAULT NULL AFTER review_note;

@@ -98,6 +98,27 @@ try {
         ':justification' => $justification,
     ]);
 
+    // Impedir CNPJ já vinculado a uma empresa ativa ou em análise por outra conta
+    $stmtCnpjUser = $pdo->prepare('SELECT id FROM users WHERE cnpj = :cnpj LIMIT 1');
+    $stmtCnpjUser->execute([':cnpj' => $formattedCnpj]);
+    if ($stmtCnpjUser->fetch()) {
+        sendJson(409, [
+            'success' => false,
+            'message' => 'Este CNPJ/MEI já está credenciado em outra conta ativa.'
+        ]);
+    }
+
+    $stmtCnpjPending = $pdo->prepare(
+        "SELECT id FROM partner_requests WHERE cnpj = :cnpj AND status = 'pending' LIMIT 1"
+    );
+    $stmtCnpjPending->execute([':cnpj' => $formattedCnpj]);
+    if ($stmtCnpjPending->fetch()) {
+        sendJson(409, [
+            'success' => false,
+            'message' => 'Já existe uma solicitação pendente em análise para este CNPJ/MEI.'
+        ]);
+    }
+
     sendJson(201, [
         'success' => true,
         'message' => 'Solicitação enviada com sucesso! Aguarde a aprovação do Administrador Master.'
