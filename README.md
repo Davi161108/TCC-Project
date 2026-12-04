@@ -36,15 +36,15 @@ Plataforma web full-stack de inteligência espacial colaborativa desenvolvida pa
 
 | Portal Institucional | Acesso Orbital 3D |
 | :---: | :---: |
-| ![Portal Institucional URBS](urbs/docs/screenshots/home.jpg) | ![Acesso Orbital 3D URBS](urbs/docs/screenshots/login-orbital.jpg) |
+| ![Portal Institucional URBS](urbs/docs/screenshots/home.jpg.png) | ![Acesso Orbital 3D URBS](urbs/docs/screenshots/login-orbital.jpg.png) |
 
 | Mapa Colaborativo ao Vivo | Estúdio de Registro Territorial |
 | :---: | :---: |
-| ![Mapa Colaborativo ao Vivo](urbs/docs/screenshots/mapa-ao-vivo.jpg) | ![Estúdio de Registro Territorial](urbs/docs/screenshots/registro-territorial.jpg) |
+| ![Mapa Colaborativo ao Vivo](urbs/docs/screenshots/mapa-ao-vivo.jpg.png) | ![Estúdio de Registro Territorial](urbs/docs/screenshots/registro-territorial.jpg.png) |
 
 ### Central Operacional & Inteligência Territorial (Admin Master)
 
-![Central Operacional Master](urbs/docs/screenshots/central-master.png)
+![Central Operacional Master](urbs/docs/screenshots/central-master.png.png)
 
 ---
 
