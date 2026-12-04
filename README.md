@@ -26,17 +26,25 @@ Plataforma web full-stack de inteligência espacial colaborativa desenvolvida pa
 
 ---
 
+## Documentação Técnica (PDF)
+
+* 📄 **[Acessar Documentação Técnica Final do TCC (PDF)](docs/documentacao_tcc_urbs.pdf)**
+
+---
+
 ## Capturas do Sistema
 
-*(Opcional: salve as capturas recentes em `docs/screenshots/` para renderização automática abaixo.)*
+| Portal Institucional | Acesso Orbital 3D |
+| :---: | :---: |
+| ![Portal Institucional URBS](docs/screenshots/home.jpg) | ![Acesso Orbital 3D URBS](docs/screenshots/login-orbital.jpg) |
 
-| Módulo | Visualização |
-| :--- | :--- |
-| **Portal Institucional** | `docs/screenshots/home.jpg` |
-| **Acesso Orbital 3D** | `docs/screenshots/login-orbital.jpg` |
-| **Mapa ao Vivo** | `docs/screenshots/mapa-ao-vivo.jpg` |
-| **Estúdio de Registro** | `docs/screenshots/registro-territorial.jpg` |
-| **Central Master** | `docs/screenshots/central-master.png` |
+| Mapa Colaborativo ao Vivo | Estúdio de Registro Territorial |
+| :---: | :---: |
+| ![Mapa Colaborativo ao Vivo](docs/screenshots/mapa-ao-vivo.jpg) | ![Estúdio de Registro Territorial](docs/screenshots/registro-territorial.jpg) |
+
+### Central Operacional & Inteligência Territorial (Admin Master)
+
+![Central Operacional Master](docs/screenshots/central-master.png)
 
 ---
 
