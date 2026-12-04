@@ -2014,3 +2014,42 @@ body.is-map-expanded .cream-studio {
     transform: none !important;
   }
 }
+
+/* ================= TOPO UNIFICADO EM 1 LINHA NO VISOR (DESKTOP) ================= */
+@media (min-width: 961px) {
+  .header-kicker {
+    display: none;
+  }
+
+  .header-left {
+    width: 88px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .visor-top-controls {
+    top: 16px;
+    left: calc(var(--edge) + 98px);
+    right: var(--edge);
+    align-items: center;
+    gap: 10px;
+    transition: top 0.35s cubic-bezier(0.16, 1, 0.3, 1), left 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .visor-search-wrap {
+    flex: 1 1 200px;
+    max-width: 340px;
+  }
+
+  .visor-search,
+  .visor-layer-pill {
+    height: 44px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+  }
+
+  /* Quando clicar em AMPLIAR, desce suavemente para não colidir com o menu da direita */
+  body.is-map-expanded .visor-top-controls {
+    top: 72px;
+    left: var(--edge);
+  }
+}
